@@ -1,0 +1,177 @@
+import AppKit
+
+/// PAINT_SELFTEST=1 drives the canvas with synthetic events and checks pixel results.
+enum SelfTest {
+    static var failures = 0
+
+    static func check(_ cond: Bool, _ name: String) {
+        print((cond ? "PASS " : "FAIL ") + name)
+        if !cond { failures += 1 }
+    }
+
+    static func run(_ wc: DocumentWindowController) {
+        let canvas = wc.canvas
+        let doc = wc.paintDocument
+        let state = doc.state
+        guard let window = wc.window else { print("FAIL no window"); exit(1) }
+        wc.editor.applyZoom(1, anchorInWindow: nil)
+        wc.editor.scrollView.contentView.scroll(to: .zero)
+        window.makeFirstResponder(canvas)
+
+        func winPoint(_ x: Int, _ y: Int) -> NSPoint {
+            let p = NSPoint(x: (CGFloat(x) + 0.5) * canvas.zoom, y: (CGFloat(y) + 0.5) * canvas.zoom)
+            return canvas.convert(p, to: nil)
+        }
+        func event(_ type: NSEvent.EventType, _ x: Int, _ y: Int) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: winPoint(x, y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        func drag(_ button: MouseButton, from a: (Int, Int), via: [(Int, Int)] = [], to b: (Int, Int)) {
+            if button == .left {
+                canvas.mouseDown(with: event(.leftMouseDown, a.0, a.1))
+                for v in via { canvas.mouseDragged(with: event(.leftMouseDragged, v.0, v.1)) }
+                canvas.mouseDragged(with: event(.leftMouseDragged, b.0, b.1))
+                canvas.mouseUp(with: event(.leftMouseUp, b.0, b.1))
+            } else {
+                canvas.rightMouseDown(with: event(.rightMouseDown, a.0, a.1))
+                for v in via { canvas.rightMouseDragged(with: event(.rightMouseDragged, v.0, v.1)) }
+                canvas.rightMouseDragged(with: event(.rightMouseDragged, b.0, b.1))
+                canvas.rightMouseUp(with: event(.rightMouseUp, b.0, b.1))
+            }
+        }
+        func click(_ button: MouseButton, _ x: Int, _ y: Int) {
+            if button == .left {
+                canvas.mouseDown(with: event(.leftMouseDown, x, y))
+                canvas.mouseUp(with: event(.leftMouseUp, x, y))
+            } else {
+                canvas.rightMouseDown(with: event(.rightMouseDown, x, y))
+                canvas.rightMouseUp(with: event(.rightMouseUp, x, y))
+            }
+        }
+        func px(_ x: Int, _ y: Int) -> RGBA { doc.image[x, y] }
+
+        let black = RGBA.black, white = RGBA.white
+        let red = RGBA(hex: 0xFF0000), blue = RGBA(hex: 0x0000FF), green = RGBA(hex: 0x00FF00)
+
+        // Pencil: left = primary, right = secondary, exactly one pixel.
+        state.primary = black; state.secondary = red
+        state.tool = .pencil
+        click(.left, 10, 10)
+        click(.right, 12, 10)
+        check(px(10, 10) == black && px(11, 10) == white && px(12, 10) == red, "pencil left/right colors, 1px")
+        drag(.left, from: (20, 20), to: (30, 25))
+        let linePts = PixelImage.linePoints(from: PixelPoint(20, 20), to: PixelPoint(30, 25))
+        check(linePts.allSatisfy { px($0.x, $0.y) == black } && linePts.count == 11, "pencil drag draws a connected line")
+        check(px(25, 24) == white, "pencil line does not smear neighbours")
+
+        // Brush: hard square, no blending.
+        state.tool = .brush; state.brushSize = 4
+        click(.left, 50, 50)
+        check(px(48, 48) == black && px(51, 51) == black && px(47, 47) == white && px(52, 52) == white, "brush 4px square stamp")
+
+        // Eraser: left paints secondary; right replaces only primary with secondary.
+        state.tool = .pencil; state.primary = blue
+        click(.left, 60, 60)             // blue pixel
+        state.primary = black
+        click(.left, 61, 60)             // black pixel
+        state.tool = .eraser; state.eraserSize = 6
+        drag(.right, from: (58, 60), to: (63, 60))
+        check(px(61, 60) == red && px(60, 60) == blue, "right eraser replaces only primary color")
+        drag(.left, from: (58, 60), to: (63, 60))
+        check(px(60, 60) == red && px(61, 60) == red && px(58, 58) == red, "left eraser paints secondary color")
+
+        // Fill.
+        state.tool = .fill; state.primary = green
+        click(.left, 400, 400)
+        check(px(400, 400) == green && px(799, 599) == green && px(10, 10) == black, "fill replaces connected white region only")
+        click(.right, 401, 401)
+        check(px(401, 401) == red, "right fill uses secondary")
+
+        // Eyedropper.
+        state.tool = .eyedropper
+        click(.left, 10, 10); click(.right, 60, 60)
+        check(state.primary == black && state.secondary == red, "eyedropper sets primary / secondary")
+
+        // Line and rectangle (1px with brush size 1).
+        state.brushSize = 1
+        state.tool = .line
+        drag(.left, from: (100, 100), to: (120, 110))
+        check(px(100, 100) == black && px(120, 110) == black && px(110, 105) == black, "line tool endpoints and midpoint")
+        state.tool = .rectangle
+        drag(.left, from: (200, 200), to: (210, 208))
+        check(px(200, 200) == black && px(210, 208) == black && px(205, 200) == black && px(205, 204) == red, "rectangle outline only")
+
+        // Selection: copy, paste, place.
+        state.tool = .select
+        drag(.left, from: (198, 198), to: (212, 210))
+        check(canvas.selection == PixelRect(x: 198, y: 198, width: 15, height: 13), "drag selects a pixel rect")
+        canvas.copySelection()
+        canvas.deselect()
+        canvas.paste()
+        check(canvas.hasFloating, "paste creates floating pixels")
+        if var f = canvas.floating { f.x = 300; f.y = 300; canvas.floating = f; canvas.selection = f.rect }
+        canvas.commitFloating()
+        check(px(302, 302) == black && px(312, 310) == black && px(307, 306) == red, "pasted pixels placed exactly")
+
+        // Move selection: source is filled with secondary color.
+        canvas.deselect()
+        drag(.left, from: (300, 300), to: (314, 312))
+        drag(.left, from: (305, 305), to: (405, 405))
+        canvas.commitFloating()
+        check(px(402, 402) == black && px(302, 302) == red, "moving a selection lifts pixels and fills source with secondary")
+
+        // Cut fills with secondary.
+        drag(.left, from: (400, 400), to: (414, 412))
+        canvas.cutSelection()
+        check(px(402, 402) == red && canvas.canPaste, "cut clears to secondary and fills pasteboard")
+
+        // Undo / redo. AppKit closes undo groups after dispatching an event, so run an event cycle between steps.
+        state.tool = .pencil
+        func afterEventCycle(_ body: @escaping () -> Void) {
+            let e = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                                       windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)!
+            NSApp.postEvent(e, atStart: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: body)
+        }
+        afterEventCycle {
+            let before = doc.image.data
+            click(.left, 500, 500)
+            check(px(500, 500) == black, "pencil before undo")
+            afterEventCycle {
+                check(doc.undoManager?.groupingLevel == 0, "undo group closed after event cycle")
+                let sent = NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+                print("sendAction undo: \(sent) keyWindow=\(NSApp.keyWindow != nil) undoName=\(doc.undoManager?.undoActionName ?? "nil")")
+                if !sent { doc.undoManager?.undo() }
+                afterEventCycle {
+                    print("after undo px500=\(px(500, 500)) diff=\(zip(doc.image.data, before).filter { $0 != $1 }.count) canRedo=\(doc.undoManager?.canRedo ?? false)")
+                    check(doc.image.data == before, "undo restores previous pixels")
+                    if !NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) { doc.undoManager?.redo() }
+                    afterEventCycle {
+                        check(px(500, 500) == black, "redo re-applies stroke")
+                        finish()
+                    }
+                }
+            }
+        }
+
+        func finish() {
+            // PNG / BMP round trip.
+            if let png = try? doc.data(ofType: "public.png"), let back = PixelImage(imageData: png) {
+                check(back.data == doc.image.data, "PNG round trip is lossless")
+            } else { check(false, "PNG encode") }
+            if let bmp = try? doc.data(ofType: "com.microsoft.bmp"), let back = PixelImage(imageData: bmp) {
+                check(back.width == doc.image.width && back.height == doc.image.height && back.data == doc.image.data, "BMP round trip is lossless for opaque image")
+            } else { check(false, "BMP encode") }
+
+            // Zoom anchoring keeps the anchor pixel under the cursor.
+            let anchorBefore = winPoint(100, 100)
+            wc.editor.applyZoom(8, anchorInWindow: anchorBefore)
+            let anchorAfter = winPoint(100, 100)
+            check(abs(anchorAfter.x - anchorBefore.x) < 0.01 && abs(anchorAfter.y - anchorBefore.y) < 0.01, "zoom anchor stays under cursor")
+            wc.editor.applyZoom(1, anchorInWindow: nil)
+
+            print(failures == 0 ? "ALL TESTS PASSED" : "\(failures) FAILURES")
+            exit(failures == 0 ? 0 : 1)
+        }
+    }
+}

@@ -1,0 +1,59 @@
+# Paint
+
+A small macOS pixel editor in the spirit of Windows Paint. Every tool replaces
+pixels outright: there is no anti-aliasing, smudging or blending anywhere.
+
+## Build & run
+
+Requires macOS 14+ and the Xcode Command Line Tools (Swift 5.9+).
+
+```sh
+./build.sh --run        # builds build/Paint.app and opens it
+```
+
+You can also open `Package.swift` in Xcode. To regenerate the app icon:
+`swiftc -O -o /tmp/mkicon Resources/make-icon.swift && /tmp/mkicon /tmp/Paint.iconset && iconutil -c icns /tmp/Paint.iconset -o Resources/Paint.icns`.
+
+## Tools
+
+| Tool      | Key | Left button                      | Right button                                          |
+|-----------|-----|----------------------------------|-------------------------------------------------------|
+| Pencil    | P   | 1 px of primary color            | 1 px of secondary color                               |
+| Brush     | B   | square stamp of primary color    | square stamp of secondary color                       |
+| Eraser    | E   | paints the secondary color       | replaces only the primary color with the secondary    |
+| Fill      | F   | flood fill with primary          | flood fill with secondary                             |
+| Picker    | I   | sets primary from pixel          | sets secondary from pixel                             |
+| Line      | L   | straight line, primary           | straight line, secondary                              |
+| Rect      | R   | rectangle outline, primary       | rectangle outline, secondary                          |
+| Select    | S   | drag to select, drag inside to move (source is filled with the secondary color) |
+
+* `X` swaps the primary and secondary colors. `[` / `]` change the brush or eraser size.
+* Palette: click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
+
+## Selection & clipboard
+
+`⌘A` select all, `⌘D` deselect, `⌘C` / `⌘X` / `⌘V` copy, cut, paste. Pasted pixels float
+until you press Return, click outside them, or switch tools; arrow keys nudge them
+(Shift = 10 px). Delete clears the selection to the secondary color. With no selection,
+`⌘C` copies the whole image.
+
+## Zoom & rulers
+
+`⌘=` / `⌘-` zoom in and out, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles the pixel grid
+(shown at 4× and above). Pinch, `⌘`+scroll wheel, or the slider in the status bar also zoom,
+always around the cursor. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
+instead of scrolling. The rulers on the left, right and bottom show pixel coordinates and
+follow the cursor.
+
+## Files
+
+Opens and saves PNG and BMP (File ▸ Save As… offers the format). PNG keeps transparency;
+BMP is written as 24-bit with transparent pixels laid over white. Image ▸ Resize Canvas…,
+Flip, Rotate and Clear Canvas are pixel-exact.
+
+## Debug helpers
+
+* `PAINT_SELFTEST=1 build/Paint.app/Contents/MacOS/Paint` drives every tool with synthetic
+  events and checks pixel results, undo and the PNG/BMP round trip.
+* `PAINT_SNAPSHOT=/path/out.png` renders the window to a PNG and quits (`PAINT_DEMO=1` adds
+  sample content).
