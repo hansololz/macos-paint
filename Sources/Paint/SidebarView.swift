@@ -209,7 +209,7 @@ struct ColorWellsView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.mini)
-            .help("Swap primary and secondary colors (X or `)")
+            .help("Swap primary and secondary colors (X or Tab)")
         }
     }
 

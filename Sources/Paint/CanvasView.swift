@@ -623,6 +623,8 @@ final class CanvasView: NSView {
             commitFloating(); selection = nil; return
         case 36, 76: // return / enter
             commitFloating(); return
+        case 48: // tab
+            state.swapColors(); return
         case 51, 117: // delete / forward delete
             deleteSelection(); return
         case 123: // left arrow
@@ -642,7 +644,7 @@ final class CanvasView: NSView {
             switch chars {
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
-            case "x", "X", "`", "~": state.swapColors(); return
+            case "x", "X": state.swapColors(); return
             default: break
             }
         }
