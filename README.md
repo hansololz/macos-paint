@@ -49,13 +49,16 @@ follow the cursor.
 ## Files
 
 Opens and saves PNG and BMP (File ▸ Save As… offers the format). Drop a PNG or BMP onto the
-window or the Dock icon to open it. PNG keeps transparency;
+window to open it in that window (you are asked to save first if the canvas has unsaved
+drawing on it), or onto the Dock icon to open it in a new window. PNG keeps transparency;
 BMP is written as 24-bit with transparent pixels laid over white. Image ▸ Resize Canvas…,
-Flip, Rotate and Clear Canvas are pixel-exact.
+Flip, Rotate and Clear Canvas are pixel-exact. At launch, Paint reopens the image you last
+worked on; if that was a blank or never-saved canvas (or the file is gone), it starts with a
+new document instead.
 
 ## Debug helpers
 
 * `PAINT_SELFTEST=1 build/Paint.app/Contents/MacOS/Paint` drives every tool with synthetic
   events and checks pixel results, undo and the PNG/BMP round trip.
 * `PAINT_SNAPSHOT=/path/out.png` renders the window to a PNG and quits (`PAINT_DEMO=1` adds
-  sample content).
+  sample content, `PAINT_DROP=/path/image.png` simulates dropping that file onto the window).

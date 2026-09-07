@@ -118,6 +118,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
         window?.makeFirstResponder(canvas)
+        // A newly shown document window is the front one even if the app is not active yet.
+        paintDocument.rememberAsLastOpened()
         DispatchQueue.main.async { [weak self] in
             self?.editor.zoomToFitIfNeeded()
         }
@@ -127,6 +129,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         paintDocument.undoManager
     }
 
+    func windowDidBecomeMain(_ notification: Notification) {
+        paintDocument.rememberAsLastOpened()
+    }
+
     private func imageDidChange() {
         editor.imageDidChange()
         updateSubtitle()
@@ -134,6 +140,42 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
 
     private func updateSubtitle() {
         window?.subtitle = "\(paintDocument.image.width) × \(paintDocument.image.height) px"
+    }
+
+    // MARK: - Opening a file into this window
+
+    private var pendingOpenURL: URL?
+
+    /// Opens `url` in this window, replacing the current canvas. If the canvas has unsaved
+    /// drawing on it, the standard "save changes?" sheet is shown first; cancelling it
+    /// leaves the current canvas untouched.
+    func openInPlace(_ url: URL) {
+        pendingOpenURL = url
+        let hasUnsavedWork = paintDocument.isDocumentEdited || paintDocument.undoManager?.canUndo == true
+        if hasUnsavedWork && !paintDocument.image.isBlank {
+            paintDocument.canClose(withDelegate: self,
+                                   shouldClose: #selector(document(_:shouldClose:contextInfo:)),
+                                   contextInfo: nil)
+        } else {
+            loadPendingURL()
+        }
+    }
+
+    @objc private func document(_ document: NSDocument, shouldClose: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        if shouldClose { loadPendingURL() } else { pendingOpenURL = nil }
+    }
+
+    private func loadPendingURL() {
+        guard let url = pendingOpenURL else { return }
+        pendingOpenURL = nil
+        canvas.deselect()
+        do {
+            try paintDocument.load(from: url)
+            DispatchQueue.main.async { [weak self] in self?.editor.zoomToFitIfNeeded() }
+        } catch {
+            if let window { presentError(error, modalFor: window, delegate: nil, didPresent: nil, contextInfo: nil) }
+            else { presentError(error) }
+        }
     }
 
     // MARK: - Toolbar

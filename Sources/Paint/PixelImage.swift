@@ -114,6 +114,18 @@ struct PixelImage {
 
     var bounds: PixelRect { PixelRect(x: 0, y: 0, width: width, height: height) }
 
+    /// True when every pixel has the same color, i.e. the canvas holds no drawing.
+    var isBlank: Bool {
+        guard data.count >= 4 else { return true }
+        let r = data[0], g = data[1], b = data[2], a = data[3]
+        var i = 4
+        while i < data.count {
+            if data[i] != r || data[i + 1] != g || data[i + 2] != b || data[i + 3] != a { return false }
+            i += 4
+        }
+        return true
+    }
+
     @inline(__always) func contains(_ x: Int, _ y: Int) -> Bool {
         x >= 0 && y >= 0 && x < width && y < height
     }

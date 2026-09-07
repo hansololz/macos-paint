@@ -177,6 +177,24 @@ enum SelfTest {
                 check(back.width == doc.image.width && back.height == doc.image.height && back.data == doc.image.data, "BMP round trip is lossless for opaque image")
             } else { check(false, "BMP encode") }
 
+            // Opening a file in place replaces the canvas without a new window.
+            check(!doc.image.isBlank, "drawn canvas is not blank")
+            check(PixelImage(width: 3, height: 2, fill: .white).isBlank, "uniform canvas is blank")
+            var small = PixelImage(width: 5, height: 4, fill: green)
+            small.set(PixelPoint(1, 2), blue)
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("paint-selftest-\(getpid()).png")
+            let docsBefore = NSDocumentController.shared.documents.count
+            if let data = small.pngData(), (try? data.write(to: tmp)) != nil {
+                doc.updateChangeCount(.changeCleared)   // no sheet: nothing unsaved
+                wc.openInPlace(tmp)
+                check(doc.image.width == 5 && doc.image.height == 4 && px(1, 2) == blue && px(0, 0) == green, "open in place loads pixels")
+                check(doc.fileURL == tmp && !doc.isDocumentEdited && doc.undoManager?.canUndo == false, "open in place sets file and resets state")
+                check(NSDocumentController.shared.documents.count == docsBefore, "open in place opens no new window")
+                try? FileManager.default.removeItem(at: tmp)
+            } else { check(false, "write temp PNG for open in place") }
+            doc.replaceImage(PixelImage(width: 800, height: 600, fill: white), actionName: "Reset")
+            wc.editor.applyZoom(1, anchorInWindow: nil)
+
             // Zoom anchoring keeps the anchor pixel under the cursor.
             let anchorBefore = winPoint(100, 100)
             wc.editor.applyZoom(8, anchorInWindow: anchorBefore)

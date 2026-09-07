@@ -6,6 +6,24 @@ extension UserDefaults {
         get { bool(forKey: UserDefaults.scrollWheelZoomsKey) }
         set { set(newValue, forKey: UserDefaults.scrollWheelZoomsKey) }
     }
+
+    /// File URL of the image the user most recently worked on, or nil when the
+    /// front document was untitled/unsaved (in which case nothing is restored at launch).
+    static let lastOpenedImageKey = "lastOpenedImage"
+    var lastOpenedImageURL: URL? {
+        get {
+            guard let data = data(forKey: UserDefaults.lastOpenedImageKey) else { return nil }
+            var stale = false
+            return try? URL(resolvingBookmarkData: data, options: .withoutUI, relativeTo: nil, bookmarkDataIsStale: &stale)
+        }
+        set {
+            guard let url = newValue, let data = try? url.bookmarkData(options: .minimalBookmark) else {
+                removeObject(forKey: UserDefaults.lastOpenedImageKey)
+                return
+            }
+            set(data, forKey: UserDefaults.lastOpenedImageKey)
+        }
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -30,7 +48,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
+    private var hasHandledLaunchDocuments = false
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        // On the first launch pass, reopen the last image the user worked on instead of a
+        // blank canvas. Later calls (e.g. clicking the Dock icon with no windows) get a new one.
+        guard !hasHandledLaunchDocuments else { return true }
+        hasHandledLaunchDocuments = true
+        return !reopenLastImage()
+    }
+
+    /// Opens the remembered image if there is one and it still exists. Returns true when
+    /// an open was started; the caller must then not create an untitled document.
+    private func reopenLastImage() -> Bool {
+        guard ProcessInfo.processInfo.environment["PAINT_SNAPSHOT"] == nil,
+              let url = UserDefaults.standard.lastOpenedImageURL else { return false }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            UserDefaults.standard.lastOpenedImageURL = nil
+            return false
+        }
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { document, _, error in
+            if document == nil {
+                // The file vanished or is no longer readable: forget it and fall back to a blank canvas.
+                if error != nil { UserDefaults.standard.lastOpenedImageURL = nil }
+                if NSDocumentController.shared.documents.isEmpty {
+                    _ = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
+                }
+            }
+        }
+        return true
+    }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
         _ = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
@@ -175,6 +223,10 @@ extension AppDelegate {
                 doc.state.tool = .select
                 doc.state.showGrid = true
                 wc.editor.applyZoom(4, anchorInWindow: nil)
+            }
+            if let drop = ProcessInfo.processInfo.environment["PAINT_DROP"] {
+                // Simulates dropping a file onto the window, after the demo edits have settled.
+                DispatchQueue.main.async { wc.openInPlace(URL(fileURLWithPath: drop)) }
             }
             if ProcessInfo.processInfo.environment["PAINT_DUMP"] != nil, let cv = window.contentView {
                 func dump(_ v: NSView, _ depth: Int) {

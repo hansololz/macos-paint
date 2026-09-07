@@ -13,6 +13,22 @@ final class Document: NSDocument {
 
     override class var autosavesInPlace: Bool { false }
 
+    override var fileURL: URL? {
+        didSet {
+            guard fileURL != oldValue else { return }
+            // Save As / rename on the front document: remember the new location.
+            if windowControllers.contains(where: { $0.window?.isMainWindow == true }) {
+                UserDefaults.standard.lastOpenedImageURL = fileURL
+            }
+        }
+    }
+
+    /// Records this document as the one to reopen at next launch. Untitled documents
+    /// clear the memory so a blank, unsaved canvas is never restored.
+    func rememberAsLastOpened() {
+        UserDefaults.standard.lastOpenedImageURL = fileURL
+    }
+
     override func makeWindowControllers() {
         addWindowController(DocumentWindowController(document: self))
     }
@@ -44,6 +60,20 @@ final class Document: NSDocument {
         }
         image = img
         onImageChanged?()
+    }
+
+    /// Replaces this document's contents with the file at `url`, as if that file had been
+    /// opened in this window: the image, file name, type and modification date come from the
+    /// file, and the undo history and unsaved-changes flag are reset.
+    func load(from url: URL) throws {
+        let type = try NSDocumentController.shared.typeForContents(of: url)
+        try read(from: url, ofType: type)
+        fileURL = url
+        fileType = type
+        fileModificationDate = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        undoManager?.removeAllActions()
+        updateChangeCount(.changeCleared)
+        NSDocumentController.shared.noteNewRecentDocumentURL(url)
     }
 
     // MARK: Undo

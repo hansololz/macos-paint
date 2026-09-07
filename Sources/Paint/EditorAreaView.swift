@@ -257,8 +257,15 @@ final class EditorAreaView: NSView {
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         isDropTarget = false
         let urls = droppedImageURLs(sender)
-        guard !urls.isEmpty else { return false }
-        for url in urls {
+        guard let first = urls.first else { return false }
+        if let wc = window?.windowController as? DocumentWindowController {
+            wc.openInPlace(first)
+        } else {
+            NSDocumentController.shared.openDocument(withContentsOf: first, display: true) { _, _, error in
+                if let error { NSApp.presentError(error) }
+            }
+        }
+        for url in urls.dropFirst() {
             NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
                 if let error { NSApp.presentError(error) }
             }
