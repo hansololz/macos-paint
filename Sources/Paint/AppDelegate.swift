@@ -184,20 +184,6 @@ extension AppDelegate {
                 print("window frame: \(window.frame)")
                 dump(cv, 0)
             }
-            for (name, cursor) in [("fill", ToolCursors.fill), ("eyedropper", ToolCursors.eyedropper)] {
-                if let cursor { print("cursor \(name) hotspot=\(cursor.hotSpot)") }
-                guard let cursor else { continue }
-                let sz = cursor.image.size
-                let marked = NSImage(size: sz, flipped: true) { rect in
-                    NSColor(white: 0.5, alpha: 1).setFill(); rect.fill()
-                    cursor.image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-                    NSColor.red.setFill()
-                    NSRect(x: cursor.hotSpot.x - 0.5, y: cursor.hotSpot.y - 0.5, width: 1, height: 1).fill()
-                    return true
-                }
-                guard let cg = marked.cgImage(forProposedRect: nil, context: nil, hints: [.ctm: NSAffineTransform(transform: AffineTransform(scale: 8))]) else { continue }
-                try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + ".cursor-\(name).png"))
-            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 if let frameView = window.contentView?.superview,
                    let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) {

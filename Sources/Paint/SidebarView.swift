@@ -104,7 +104,6 @@ struct ToolButton: View {
             VStack(spacing: 3) {
                 Image(systemName: tool.symbol)
                     .font(.system(size: 15, weight: .medium))
-                    .scaleEffect(x: tool == .fill ? -1 : 1, y: 1)   // match the mirrored fill cursor
                     .frame(height: 18)
                 Text(tool.name)
                     .font(.system(size: 9))

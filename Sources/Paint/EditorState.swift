@@ -23,18 +23,13 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "pencil"
         case .eraser: return "eraser.fill"
-        case .fill: return Tool.bucketSymbol
+        case .fill: return "drop.fill"
         case .eyedropper: return "eyedropper"
         case .line: return "line.diagonal"
         case .rectangle: return "rectangle"
         case .select: return "rectangle.dashed"
         }
     }
-
-    /// The classic paint bucket arrived with SF Symbols 7; fall back to a drop on older systems.
-    static let bucketSymbol: String = {
-        NSImage(systemSymbolName: "paint.bucket.classic", accessibilityDescription: nil) != nil ? "paint.bucket.classic" : "drop.fill"
-    }()
 
     var shortcut: String {
         switch self {

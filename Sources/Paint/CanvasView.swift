@@ -251,7 +251,7 @@ final class CanvasView: NSView {
     private func drawHoverOutline() {
         guard let h = hoverPixel else { return }
         switch state.tool {
-        case .pencil, .eraser, .line, .rectangle: break
+        case .pencil, .eraser, .line, .rectangle, .fill, .eyedropper: break
         default: return
         }
         if case .selecting = drag { return }
@@ -280,7 +280,7 @@ final class CanvasView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(visibleRect, cursor: ToolCursors.cursor(for: state.tool))
+        addCursorRect(visibleRect, cursor: NSCursor.crosshair)
     }
 
     private func updateHover(_ event: NSEvent) {
@@ -500,7 +500,7 @@ final class CanvasView: NSView {
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window else { return }
             window.invalidateCursorRects(for: self)
-            if self.hoverPixel != nil { ToolCursors.cursor(for: self.state.tool).set() }
+            if self.hoverPixel != nil { NSCursor.crosshair.set() }
         }
     }
 
