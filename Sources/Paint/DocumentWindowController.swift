@@ -43,6 +43,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.minSize = NSSize(width: 720, height: 420)
+        window.collectionBehavior.insert(.fullScreenPrimary)
         window.toolbarStyle = .unified
         window.titlebarSeparatorStyle = .automatic
         super.init(window: window)

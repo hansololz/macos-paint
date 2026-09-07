@@ -35,7 +35,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "P"
         case .eraser: return "E"
-        case .fill: return "F"
+        case .fill: return "G"
         case .eyedropper: return "I"
         case .line: return "L"
         case .rectangle: return "R"

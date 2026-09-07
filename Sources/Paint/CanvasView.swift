@@ -674,6 +674,7 @@ final class CanvasView: NSView {
             if let t = Tool.from(shortcut: chars) { state.tool = t; return }
             if let n = Int(chars), n >= 1, n <= Tool.allCases.count { state.tool = Tool.allCases[n - 1]; return }
             switch chars {
+            case "f": window?.toggleFullScreen(nil); return
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
             default: break
