@@ -88,10 +88,16 @@ enum SelfTest {
         click(.right, 401, 401)
         check(px(401, 401) == red, "right fill uses secondary")
 
-        // Eyedropper.
+        // Eyedropper: picks a color, then returns to the tool used before it.
         state.tool = .eyedropper
-        click(.left, 10, 10); click(.right, 60, 60)
-        check(state.primary == black && state.secondary == red, "eyedropper sets primary / secondary")
+        click(.left, 10, 10)
+        check(state.primary == black && state.tool == .fill, "eyedropper sets primary and returns to previous tool")
+        state.tool = .eyedropper
+        click(.right, 60, 60)
+        check(state.secondary == red && state.tool == .fill, "eyedropper sets secondary and returns to previous tool")
+        state.tool = .eyedropper
+        click(.left, 5000, 5000)
+        check(state.tool == .eyedropper, "eyedropper stays active when clicking outside the image")
 
         // Line and rectangle (1px with size 1).
         state.brushSize = 1

@@ -42,7 +42,7 @@ until you press Return, click outside them, or switch tools; arrow keys nudge th
 
 `⌘=` / `⌘-` zoom in and out by 10% per step, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles
 the pixel grid (shown at 4× and above). `⌘`+scroll wheel also steps by 10%, pinching zooms
-continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. Control + scroll wheel scrolls sideways. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
+continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. Control + scroll wheel changes the size of the current tool (up grows, down shrinks). View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
 instead of scrolling. The rulers on the left, right and bottom show pixel coordinates and
 follow the cursor.
 

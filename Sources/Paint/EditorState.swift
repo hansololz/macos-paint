@@ -48,7 +48,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pencil: return "Hard-edged square pencil, 1 px by default. Left button paints the primary color, right button the secondary."
         case .eraser: return "Left button paints over with the secondary color. Right button replaces only pixels of the primary color with the secondary color."
         case .fill: return "Fills the connected area of identical color. Left button uses the primary color, right button the secondary."
-        case .eyedropper: return "Picks the color under the cursor. Left button sets the primary color, right button the secondary."
+        case .eyedropper: return "Picks the color under the cursor, then returns to the previous tool. Left button sets the primary color, right button the secondary."
         case .line: return "Drag to draw a straight line. Left button uses the primary color, right button the secondary."
         case .rectangle: return "Drag to draw a rectangle outline. Left button uses the primary color, right button the secondary."
         case .select: return "Drag to select pixels. Drag inside a selection to move it. Use ⌘C, ⌘X, ⌘V and Delete."
@@ -92,7 +92,13 @@ final class EditorState: ObservableObject {
         0xFFFFFF, 0xE6B3B3, 0xE6CAB3, 0xE6DFB3, 0xCCE6B3, 0xB3E6BD, 0xB3E6DD, 0xB3D8E6, 0xB3C2E6, 0xC2B3E6, 0xDBB3E6, 0xE6B3D3,
     ].map { RGBA(hex: $0) }
 
-    @Published var tool: Tool = .pencil
+    @Published var tool: Tool = .pencil {
+        didSet {
+            if tool == .eyedropper, oldValue != .eyedropper { toolBeforeEyedropper = oldValue }
+        }
+    }
+    /// The tool that was active when the eyedropper was chosen; restored after a pick.
+    private(set) var toolBeforeEyedropper: Tool = .pencil
     @Published var primary: RGBA = .black
     @Published var secondary: RGBA = .white
     @Published var brushSize: Int = 1
@@ -141,6 +147,11 @@ final class EditorState: ObservableObject {
         colorPanelBridge.open(for: target)
     }
 
+    /// After picking a color, switch back to the tool that was in use before the eyedropper.
+    func returnFromEyedropper() {
+        guard tool == .eyedropper else { return }
+        tool = toolBeforeEyedropper
+    }
 }
 
 /// High-churn values (cursor position etc.) kept separate so the sidebar doesn't

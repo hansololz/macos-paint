@@ -62,6 +62,7 @@ final class CanvasView: NSView {
     private var antsPhase: CGFloat = 0
     private var antsTimer: Timer?
     private var wheelAccumulator: CGFloat = 0
+    private var sizeWheelAccumulator: CGFloat = 0
     private var cancellables = Set<AnyCancellable>()
     private var trackingArea: NSTrackingArea?
 
@@ -334,6 +335,8 @@ final class CanvasView: NSView {
         case .eyedropper:
             if let c = document.image.pixel(at: raw) {
                 state.setColor(c, for: button == .left ? .primary : .secondary)
+                state.returnFromEyedropper()
+                needsDisplay = true
             }
 
         case .line, .rectangle:
@@ -655,17 +658,22 @@ final class CanvasView: NSView {
     override func scrollWheel(with event: NSEvent) {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
-        // Control + wheel scrolls horizontally.
-        if mods.contains(.control), !mods.contains(.command),
-           let scrollView = enclosingScrollView {
-            let clip = scrollView.contentView
-            let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 10
-            var origin = clip.bounds.origin
-            origin.x += delta
-            let maxX = max(0, (scrollView.documentView?.frame.width ?? 0) - clip.bounds.width)
-            origin.x = max(0, min(maxX, origin.x))
-            clip.scroll(to: origin)
-            scrollView.reflectScrolledClipView(clip)
+        // Control + wheel adjusts the tool size: up grows it, down shrinks it.
+        if mods.contains(.control), !mods.contains(.command) {
+            guard state.tool.usesSize else { return }
+            var dy = event.scrollingDeltaY
+            if event.isDirectionInvertedFromDevice { dy = -dy }
+            let threshold: CGFloat = event.hasPreciseScrollingDeltas ? 10 : 1
+            sizeWheelAccumulator += dy
+            while sizeWheelAccumulator >= threshold {
+                sizeWheelAccumulator -= threshold
+                state.currentSize += 1
+            }
+            while sizeWheelAccumulator <= -threshold {
+                sizeWheelAccumulator += threshold
+                state.currentSize -= 1
+            }
+            if event.phase == .ended || event.momentumPhase == .ended { sizeWheelAccumulator = 0 }
             return
         }
 
