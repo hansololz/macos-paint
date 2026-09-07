@@ -190,7 +190,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, ItemID.undo, ItemID.redo, .flexibleSpace, ItemID.zoomFit, ItemID.grid, ItemID.resize]
+        [ItemID.undo, ItemID.redo, .flexibleSpace, ItemID.zoomFit, ItemID.grid, ItemID.resize]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
