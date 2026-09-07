@@ -7,33 +7,6 @@ struct SidebarView: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 20) {
-                section("Tools") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                        ForEach(Tool.allCases) { tool in
-                            ToolButton(tool: tool, selected: state.tool == tool) { state.tool = tool }
-                        }
-                    }
-                    Text(state.tool.hint)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-                }
-
-                section("Size") {
-                    HStack(spacing: 8) {
-                        Slider(value: sizeBinding, in: 1...64, step: 1)
-                        Text("\(state.currentSize) px")
-                            .font(.callout.monospacedDigit())
-                            .frame(width: 44, alignment: .trailing)
-                    }
-                    .disabled(!state.tool.usesSize)
-                    .opacity(state.tool.usesSize ? 1 : 0.5)
-                    Text(state.tool == .eraser ? "Eraser size" : "Brush, line and rectangle thickness")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
                 section("Colors") {
                     HStack(alignment: .top, spacing: 14) {
                         ColorWellsView(state: state)
@@ -63,6 +36,33 @@ struct SidebarView: View {
                         .help("Black on white")
                     }
                     .controlSize(.small)
+                }
+
+                section("Tools") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                        ForEach(Tool.allCases) { tool in
+                            ToolButton(tool: tool, selected: state.tool == tool) { state.tool = tool }
+                        }
+                    }
+                    Text(state.tool.hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
+
+                if state.tool.usesSize {
+                    section("Size") {
+                        HStack(spacing: 8) {
+                            Slider(value: sizeBinding, in: 1...64, step: 1)
+                            Text("\(state.currentSize) px")
+                                .font(.callout.monospacedDigit())
+                                .frame(width: 44, alignment: .trailing)
+                        }
+                        Text(state.tool == .eraser ? "Eraser size" : "Brush, line and rectangle thickness")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .padding(14)
@@ -282,7 +282,7 @@ struct StatusBarView: View {
             Divider().frame(height: 12)
             Button { zoomStep(-1) } label: { Image(systemName: "minus.magnifyingglass") }
                 .buttonStyle(.borderless)
-            Slider(value: zoomBinding, in: 0...Double(EditorState.zoomLevels.count - 1), step: 1)
+            Slider(value: zoomBinding, in: log(Double(EditorState.minZoom))...log(Double(EditorState.maxZoom)))
                 .frame(width: 110)
             Button { zoomStep(1) } label: { Image(systemName: "plus.magnifyingglass") }
                 .buttonStyle(.borderless)
@@ -302,14 +302,13 @@ struct StatusBarView: View {
     }
 
     private var zoomText: String {
-        let pct = state.zoom * 100
-        return pct == pct.rounded() ? "\(Int(pct))%" : String(format: "%.0f%%", pct)
+        "\(Int((state.zoom * 100).rounded()))%"
     }
 
     private var zoomBinding: Binding<Double> {
         Binding(
-            get: { Double(EditorState.nearestZoomIndex(state.zoom)) },
-            set: { state.zoom = EditorState.zoomLevels[max(0, min(EditorState.zoomLevels.count - 1, Int($0.rounded())))] }
+            get: { log(Double(state.zoom)) },
+            set: { state.zoom = EditorState.clampZoom(CGFloat(exp($0))) }
         )
     }
 }

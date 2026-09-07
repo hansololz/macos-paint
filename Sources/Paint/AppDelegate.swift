@@ -19,9 +19,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scheduleDebugSnapshotIfRequested()
         if ProcessInfo.processInfo.environment["PAINT_SELFTEST"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                if let wc = NSApp.windows.first(where: { $0.isVisible })?.windowController as? DocumentWindowController {
+                for d in NSDocumentController.shared.documents {
+                    print("restored document: \(d.displayName ?? "?") url=\(d.fileURL?.path ?? "none")")
+                }
+                if let doc = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true) as? Document,
+                   let wc = doc.windowControllers.first as? DocumentWindowController {
                     SelfTest.run(wc)
-                } else { print("FAIL no document window"); exit(1) }
+                } else { print("FAIL could not create a test document"); exit(1) }
             }
         }
     }
@@ -155,8 +159,8 @@ extension AppDelegate {
         guard let path = ProcessInfo.processInfo.environment["PAINT_SNAPSHOT"] else { return }
         let demo = ProcessInfo.processInfo.environment["PAINT_DEMO"] != nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            guard let window = NSApp.windows.first(where: { $0.isVisible }),
-                  let wc = window.windowController as? DocumentWindowController else {
+            guard let wc = NSApp.windows.compactMap({ $0.windowController as? DocumentWindowController }).first,
+                  let window = wc.window else {
                 NSApp.terminate(nil); return
             }
             if demo {

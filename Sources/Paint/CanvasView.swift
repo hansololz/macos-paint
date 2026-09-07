@@ -42,6 +42,8 @@ final class CanvasView: NSView {
     var onHoverChanged: (() -> Void)?
     /// (+1 / -1 zoom level, anchor point in window coordinates)
     var onZoomStep: ((Int, NSPoint) -> Void)?
+    /// (multiplicative factor, anchor point in window coordinates)
+    var onZoomBy: ((CGFloat, NSPoint) -> Void)?
 
     private enum DragState {
         case none
@@ -60,7 +62,6 @@ final class CanvasView: NSView {
     private var antsPhase: CGFloat = 0
     private var antsTimer: Timer?
     private var wheelAccumulator: CGFloat = 0
-    private var magnifyAccumulator: CGFloat = 0
     private var cancellables = Set<AnyCancellable>()
     private var trackingArea: NSTrackingArea?
 
@@ -572,11 +573,21 @@ final class CanvasView: NSView {
     func paste() {
         guard let img = readPasteboardImage() else { return }
         commitFloating()
+
+        // Grow the canvas if the pasted image is larger than it (anchored top-left,
+        // new pixels take the secondary color).
+        let cur = document.image
+        if img.width > cur.width || img.height > cur.height {
+            let grown = cur.resizedCanvas(width: max(cur.width, img.width), height: max(cur.height, img.height), fill: state.secondary)
+            document.replaceImage(grown, actionName: "Paste")
+        }
+
+        // Place at the top-left of the visible area, pulled back so the whole image fits.
         let vis = visibleRect
         var x = Int(floor(vis.minX / zoom)) + 1
         var y = Int(floor(vis.minY / zoom)) + 1
-        x = max(0, min(x, document.image.width - 1))
-        y = max(0, min(y, document.image.height - 1))
+        x = max(0, min(x, document.image.width - img.width))
+        y = max(0, min(y, document.image.height - img.height))
         floating = FloatingSelection(image: img, x: x, y: y)
         selection = floating?.rect
         if state.tool != .select { state.tool = .select }
@@ -643,7 +654,7 @@ final class CanvasView: NSView {
         }
         var dy = event.scrollingDeltaY
         if event.isDirectionInvertedFromDevice { dy = -dy }
-        let threshold: CGFloat = event.hasPreciseScrollingDeltas ? 24 : 1
+        let threshold: CGFloat = event.hasPreciseScrollingDeltas ? 10 : 1
         wheelAccumulator += dy
         while wheelAccumulator >= threshold {
             wheelAccumulator -= threshold
@@ -657,16 +668,6 @@ final class CanvasView: NSView {
     }
 
     override func magnify(with event: NSEvent) {
-        magnifyAccumulator += event.magnification
-        let threshold: CGFloat = 0.15
-        while magnifyAccumulator >= threshold {
-            magnifyAccumulator -= threshold
-            onZoomStep?(1, event.locationInWindow)
-        }
-        while magnifyAccumulator <= -threshold {
-            magnifyAccumulator += threshold
-            onZoomStep?(-1, event.locationInWindow)
-        }
-        if event.phase == .ended { magnifyAccumulator = 0 }
+        onZoomBy?(1 + event.magnification, event.locationInWindow)
     }
 }

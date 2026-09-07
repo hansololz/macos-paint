@@ -197,6 +197,7 @@ final class EditorAreaView: NSView {
 
         canvas.onHoverChanged = { [weak self] in self?.rulersNeedDisplay() }
         canvas.onZoomStep = { [weak self] delta, anchor in self?.zoomStep(delta, anchorInWindow: anchor) }
+        canvas.onZoomBy = { [weak self] factor, anchor in self?.zoomBy(factor: factor, anchorInWindow: anchor) }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -240,7 +241,7 @@ final class EditorAreaView: NSView {
     // MARK: Zoom
 
     func applyZoom(_ requested: CGFloat, anchorInWindow: NSPoint?) {
-        let newZoom = max(0.05, min(64, requested))
+        let newZoom = EditorState.clampZoom(requested)
         let clip = scrollView.contentView
         let oldZoom = canvas.zoom
         guard newZoom != oldZoom else {
@@ -268,11 +269,14 @@ final class EditorAreaView: NSView {
         window?.invalidateCursorRects(for: canvas)
     }
 
+    /// Zooms by `delta` steps of 10% (negative zooms out).
     func zoomStep(_ delta: Int, anchorInWindow: NSPoint?) {
-        let levels = EditorState.zoomLevels
-        let idx = EditorState.nearestZoomIndex(canvas.zoom)
-        let next = max(0, min(levels.count - 1, idx + delta))
-        applyZoom(levels[next], anchorInWindow: anchorInWindow)
+        applyZoom(canvas.zoom * pow(EditorState.zoomStepFactor, CGFloat(delta)), anchorInWindow: anchorInWindow)
+    }
+
+    /// Multiplies the zoom by `factor` (used for continuous pinch zooming).
+    func zoomBy(factor: CGFloat, anchorInWindow: NSPoint?) {
+        applyZoom(canvas.zoom * factor, anchorInWindow: anchorInWindow)
     }
 
     func zoomToFit() {
@@ -280,8 +284,7 @@ final class EditorAreaView: NSView {
         let img = canvas.document.image
         guard clip.width > 0, clip.height > 0 else { return }
         let fit = min((clip.width - 16) / CGFloat(img.width), (clip.height - 16) / CGFloat(img.height))
-        let level = EditorState.zoomLevels.last { $0 <= fit } ?? EditorState.zoomLevels[0]
-        applyZoom(level, anchorInWindow: nil)
+        applyZoom(floor(fit * 100) / 100, anchorInWindow: nil)
     }
 
     func zoomToFitIfNeeded() {

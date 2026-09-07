@@ -75,7 +75,15 @@ enum ColorTarget { case primary, secondary }
 
 /// Per-document editing state shared between the canvas, sidebar and status bar.
 final class EditorState: ObservableObject {
-    static let zoomLevels: [CGFloat] = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64]
+    static let minZoom: CGFloat = 0.1
+    static let maxZoom: CGFloat = 64
+    /// Each zoom step changes the magnification by 10%.
+    static let zoomStepFactor: CGFloat = 1.1
+
+    static func clampZoom(_ z: CGFloat) -> CGFloat {
+        let c = max(minZoom, min(maxZoom, z))
+        return (c * 10000).rounded() / 10000
+    }
 
     static let palette: [RGBA] = [
         0x000000, 0x7F7F7F, 0x880015, 0xED1C24, 0xFF7F27, 0xFFF200, 0x22B14C, 0x00A2E8,
@@ -129,15 +137,6 @@ final class EditorState: ObservableObject {
         colorPanelBridge.open(for: target)
     }
 
-    static func nearestZoomIndex(_ z: CGFloat) -> Int {
-        var best = 0
-        var bestDist = CGFloat.greatestFiniteMagnitude
-        for (i, level) in zoomLevels.enumerated() {
-            let d = abs(log(level) - log(z))
-            if d < bestDist { bestDist = d; best = i }
-        }
-        return best
-    }
 }
 
 /// High-churn values (cursor position etc.) kept separate so the sidebar doesn't

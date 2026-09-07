@@ -125,6 +125,19 @@ enum SelfTest {
         canvas.cutSelection()
         check(px(402, 402) == red && canvas.canPaste, "cut clears to secondary and fills pasteboard")
 
+        // Pasting an image larger than the canvas grows the canvas to fit.
+        let big = PixelImage(width: 900, height: 650, fill: blue)
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setData(big.pngData()!, forType: .png)
+        canvas.paste()
+        check(doc.image.width == 900 && doc.image.height == 650, "canvas grows to fit a large pasted image")
+        check(canvas.floating?.x == 0 && canvas.floating?.y == 0, "large paste is placed at the origin")
+        check(px(850, 620) == red, "grown area is filled with the secondary color before placing")
+        canvas.commitFloating()
+        check(px(850, 620) == blue && px(899, 649) == blue, "pasted image fully placed after growing")
+        canvas.deselect()
+
         // Undo / redo. AppKit closes undo groups after dispatching an event, so run an event cycle between steps.
         state.tool = .pencil
         func afterEventCycle(_ body: @escaping () -> Void) {

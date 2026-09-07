@@ -35,13 +35,14 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 `⌘A` select all, `⌘D` deselect, `⌘C` / `⌘X` / `⌘V` copy, cut, paste. Pasted pixels float
 until you press Return, click outside them, or switch tools; arrow keys nudge them
 (Shift = 10 px). Delete clears the selection to the secondary color. With no selection,
-`⌘C` copies the whole image.
+`⌘C` copies the whole image. Pasting an image larger than the canvas grows the canvas
+(anchored top-left, new pixels in the secondary color) so the whole image fits.
 
 ## Zoom & rulers
 
-`⌘=` / `⌘-` zoom in and out, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles the pixel grid
-(shown at 4× and above). Pinch, `⌘`+scroll wheel, or the slider in the status bar also zoom,
-always around the cursor. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
+`⌘=` / `⌘-` zoom in and out by 10% per step, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles
+the pixel grid (shown at 4× and above). `⌘`+scroll wheel also steps by 10%, pinching zooms
+continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
 instead of scrolling. The rulers on the left, right and bottom show pixel coordinates and
 follow the cursor.
 
