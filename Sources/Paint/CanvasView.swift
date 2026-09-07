@@ -139,9 +139,8 @@ final class CanvasView: NSView {
 
     private var toolSize: Int {
         switch state.tool {
-        case .pencil: return 1
         case .eraser: return state.eraserSize
-        case .brush, .line, .rectangle: return state.brushSize
+        case .pencil, .line, .rectangle: return state.brushSize
         default: return 1
         }
     }
@@ -252,7 +251,7 @@ final class CanvasView: NSView {
     private func drawHoverOutline() {
         guard let h = hoverPixel else { return }
         switch state.tool {
-        case .pencil, .brush, .eraser, .line, .rectangle: break
+        case .pencil, .eraser, .line, .rectangle: break
         default: return
         }
         if case .selecting = drag { return }
@@ -281,7 +280,7 @@ final class CanvasView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(visibleRect, cursor: .crosshair)
+        addCursorRect(visibleRect, cursor: ToolCursors.cursor(for: state.tool))
     }
 
     private func updateHover(_ event: NSEvent) {
@@ -317,7 +316,7 @@ final class CanvasView: NSView {
         updateHover(event)
 
         switch state.tool {
-        case .pencil, .brush, .eraser:
+        case .pencil, .eraser:
             let p = clampedNear(raw)
             strokeBefore = document.image
             applyStamp(at: p, button: button)
@@ -422,7 +421,6 @@ final class CanvasView: NSView {
     private var strokeActionName: String {
         switch state.tool {
         case .pencil: return "Pencil"
-        case .brush: return "Brush"
         case .eraser: return "Erase"
         default: return "Draw"
         }
@@ -431,9 +429,6 @@ final class CanvasView: NSView {
     private func applyStamp(at p: PixelPoint, button: MouseButton) {
         switch state.tool {
         case .pencil:
-            let c = color(for: button)
-            mutate { $0.set(p, c) }
-        case .brush:
             let c = color(for: button), s = state.brushSize
             mutate { $0.stamp(at: p, size: s, color: c) }
         case .eraser:
@@ -502,6 +497,11 @@ final class CanvasView: NSView {
             selection = nil
         }
         needsDisplay = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = self.window else { return }
+            window.invalidateCursorRects(for: self)
+            if self.hoverPixel != nil { ToolCursors.cursor(for: self.state.tool).set() }
+        }
     }
 
     private func liftSelection() {
@@ -625,8 +625,12 @@ final class CanvasView: NSView {
             commitFloating(); return
         case 51, 117: // delete / forward delete
             deleteSelection(); return
-        case 123: if floating != nil { nudgeFloating(dx: -step, dy: 0); return }
-        case 124: if floating != nil { nudgeFloating(dx: step, dy: 0); return }
+        case 123: // left arrow
+            if floating != nil { nudgeFloating(dx: -step, dy: 0); return }
+            if state.tool.usesSize { state.currentSize -= step; return }
+        case 124: // right arrow
+            if floating != nil { nudgeFloating(dx: step, dy: 0); return }
+            if state.tool.usesSize { state.currentSize += step; return }
         case 125: if floating != nil { nudgeFloating(dx: 0, dy: step); return }
         case 126: if floating != nil { nudgeFloating(dx: 0, dy: -step); return }
         default: break
@@ -634,10 +638,11 @@ final class CanvasView: NSView {
 
         if mods.isSubset(of: [.shift]), let chars = event.charactersIgnoringModifiers, chars.count == 1 {
             if let t = Tool.from(shortcut: chars) { state.tool = t; return }
+            if let n = Int(chars), n >= 1, n <= Tool.allCases.count { state.tool = Tool.allCases[n - 1]; return }
             switch chars {
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
-            case "x", "X": state.swapColors(); return
+            case "x", "X", "`", "~": state.swapColors(); return
             default: break
             }
         }

@@ -54,12 +54,12 @@ struct SidebarView: View {
                 if state.tool.usesSize {
                     section("Size") {
                         HStack(spacing: 8) {
-                            Slider(value: sizeBinding, in: 1...64, step: 1)
+                            Slider(value: sizeBinding, in: 1...Double(state.maxSize), step: 1)
                             Text("\(state.currentSize) px")
                                 .font(.callout.monospacedDigit())
                                 .frame(width: 44, alignment: .trailing)
                         }
-                        Text(state.tool == .eraser ? "Eraser size" : "Brush, line and rectangle thickness")
+                        Text(state.tool == .eraser ? "Eraser size" : "Pencil, line and rectangle thickness")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -104,12 +104,20 @@ struct ToolButton: View {
             VStack(spacing: 3) {
                 Image(systemName: tool.symbol)
                     .font(.system(size: 15, weight: .medium))
+                    .scaleEffect(x: tool == .fill ? -1 : 1, y: 1)   // match the mirrored fill cursor
                     .frame(height: 18)
                 Text(tool.name)
                     .font(.system(size: 9))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44)
+            .overlay(alignment: .topTrailing) {
+                Text("\(tool.number)")
+                    .font(.system(size: 8, weight: .medium).monospacedDigit())
+                    .opacity(0.55)
+                    .padding(.top, 3)
+                    .padding(.trailing, 5)
+            }
             .background(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(selected ? Color.accentColor : Color.primary.opacity(0.07))
@@ -118,7 +126,7 @@ struct ToolButton: View {
             .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help("\(tool.name) (\(tool.shortcut))")
+        .help("\(tool.name) (\(tool.shortcut) or \(tool.number))")
     }
 }
 
@@ -146,7 +154,7 @@ struct ColorWellsView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.mini)
-            .help("Swap primary and secondary colors (X)")
+            .help("Swap primary and secondary colors (X or `)")
         }
     }
 

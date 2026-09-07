@@ -29,7 +29,7 @@ final class EditorRootView: NSView {
 final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate {
     let paintDocument: Document
     let editor: EditorAreaView
-    private let splitController = NSSplitViewController()
+    private let splitController = PaintSplitViewController()
     private var cancellables = Set<AnyCancellable>()
 
     var canvas: CanvasView { editor.canvas }
@@ -47,15 +47,25 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.titlebarSeparatorStyle = .automatic
         super.init(window: window)
 
+        // A plain split item with a classic sidebar material (no floating glass panel).
         let sidebarVC = NSViewController()
         let hosting = NSHostingView(rootView: SidebarView(state: document.state))
         hosting.sizingOptions = []
-        sidebarVC.view = hosting
-        let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebarVC)
+        let sidebarBackground = OpaqueBackgroundView()
+        sidebarBackground.addSubview(hosting)
+        hosting.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            hosting.leadingAnchor.constraint(equalTo: sidebarBackground.leadingAnchor),
+            hosting.trailingAnchor.constraint(equalTo: sidebarBackground.trailingAnchor),
+            hosting.topAnchor.constraint(equalTo: sidebarBackground.topAnchor),
+            hosting.bottomAnchor.constraint(equalTo: sidebarBackground.bottomAnchor),
+        ])
+        sidebarVC.view = sidebarBackground
+        let sidebarItem = NSSplitViewItem(viewController: sidebarVC)
         sidebarItem.minimumThickness = 250
         sidebarItem.maximumThickness = 250
         sidebarItem.canCollapse = true
-        sidebarItem.allowsFullHeightLayout = true
+        sidebarItem.holdingPriority = .defaultHigh
 
         let statusHosting = NSHostingView(rootView: StatusBarView(state: document.state, status: document.status, zoomStep: { [weak self] d in
             self?.editor.zoomStep(d, anchorInWindow: nil)
@@ -67,6 +77,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         let contentItem = NSSplitViewItem(viewController: contentVC)
         contentItem.minimumThickness = 400
 
+        splitController.splitView.dividerStyle = .thin
         splitController.addSplitViewItem(sidebarItem)
         splitController.addSplitViewItem(contentItem)
         window.contentViewController = splitController
@@ -136,7 +147,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, ItemID.undo, ItemID.redo, .flexibleSpace, ItemID.zoomFit, ItemID.grid, ItemID.resize]
+        [.toggleSidebar, ItemID.undo, ItemID.redo, .flexibleSpace, ItemID.zoomFit, ItemID.grid, ItemID.resize]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -278,5 +289,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
             item.image = NSImage(systemSymbolName: state.showGrid ? "grid.circle.fill" : "grid", accessibilityDescription: "Pixel Grid")
         }
         return true
+    }
+}
+
+/// Split view controller whose first item is a hand-made sidebar; toggleSidebar collapses it.
+final class PaintSplitViewController: NSSplitViewController {
+    override func toggleSidebar(_ sender: Any?) {
+        guard let item = splitViewItems.first else { return }
+        item.animator().isCollapsed.toggle()
+    }
+}
+
+/// Solid, appearance-aware panel background (no vibrancy or translucency).
+final class OpaqueBackgroundView: NSView {
+    override var isOpaque: Bool { true }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.windowBackgroundColor.setFill()
+        dirtyRect.fill()
     }
 }

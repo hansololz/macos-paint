@@ -64,10 +64,11 @@ enum SelfTest {
         check(linePts.allSatisfy { px($0.x, $0.y) == black } && linePts.count == 11, "pencil drag draws a connected line")
         check(px(25, 24) == white, "pencil line does not smear neighbours")
 
-        // Brush: hard square, no blending.
-        state.tool = .brush; state.brushSize = 4
+        // Pencil with size: hard square, no blending.
+        state.brushSize = 4
         click(.left, 50, 50)
-        check(px(48, 48) == black && px(51, 51) == black && px(47, 47) == white && px(52, 52) == white, "brush 4px square stamp")
+        check(px(48, 48) == black && px(51, 51) == black && px(47, 47) == white && px(52, 52) == white, "pencil 4px square stamp")
+        state.brushSize = 1
 
         // Eraser: left paints secondary; right replaces only primary with secondary.
         state.tool = .pencil; state.primary = blue
@@ -92,7 +93,7 @@ enum SelfTest {
         click(.left, 10, 10); click(.right, 60, 60)
         check(state.primary == black && state.secondary == red, "eyedropper sets primary / secondary")
 
-        // Line and rectangle (1px with brush size 1).
+        // Line and rectangle (1px with size 1).
         state.brushSize = 1
         state.tool = .line
         drag(.left, from: (100, 100), to: (120, 110))

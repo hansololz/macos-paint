@@ -3,14 +3,13 @@ import Combine
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case pencil, brush, eraser, fill, eyedropper, line, rectangle, select
+    case pencil, eraser, fill, eyedropper, line, rectangle, select
 
     var id: String { rawValue }
 
     var name: String {
         switch self {
         case .pencil: return "Pencil"
-        case .brush: return "Brush"
         case .eraser: return "Eraser"
         case .fill: return "Fill"
         case .eyedropper: return "Picker"
@@ -23,9 +22,8 @@ enum Tool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .pencil: return "pencil"
-        case .brush: return "paintbrush.pointed.fill"
         case .eraser: return "eraser.fill"
-        case .fill: return "drop.fill"
+        case .fill: return Tool.bucketSymbol
         case .eyedropper: return "eyedropper"
         case .line: return "line.diagonal"
         case .rectangle: return "rectangle"
@@ -33,10 +31,14 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The classic paint bucket arrived with SF Symbols 7; fall back to a drop on older systems.
+    static let bucketSymbol: String = {
+        NSImage(systemSymbolName: "paint.bucket.classic", accessibilityDescription: nil) != nil ? "paint.bucket.classic" : "drop.fill"
+    }()
+
     var shortcut: String {
         switch self {
         case .pencil: return "P"
-        case .brush: return "B"
         case .eraser: return "E"
         case .fill: return "F"
         case .eyedropper: return "I"
@@ -48,8 +50,7 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .pencil: return "Draws exactly one pixel. Left button paints the primary color, right button the secondary."
-        case .brush: return "Square brush with hard edges. Left button paints the primary color, right button the secondary."
+        case .pencil: return "Hard-edged square pencil, 1 px by default. Left button paints the primary color, right button the secondary."
         case .eraser: return "Left button paints over with the secondary color. Right button replaces only pixels of the primary color with the secondary color."
         case .fill: return "Fills the connected area of identical color. Left button uses the primary color, right button the secondary."
         case .eyedropper: return "Picks the color under the cursor. Left button sets the primary color, right button the secondary."
@@ -61,10 +62,13 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var usesSize: Bool {
         switch self {
-        case .brush, .eraser, .line, .rectangle: return true
+        case .pencil, .eraser, .line, .rectangle: return true
         default: return false
         }
     }
+
+    /// 1-based position in the tool list; typing the digit selects the tool.
+    var number: Int { (Tool.allCases.firstIndex(of: self) ?? 0) + 1 }
 
     static func from(shortcut key: String) -> Tool? {
         allCases.first { $0.shortcut.lowercased() == key.lowercased() }
@@ -96,17 +100,22 @@ final class EditorState: ObservableObject {
     @Published var tool: Tool = .pencil
     @Published var primary: RGBA = .black
     @Published var secondary: RGBA = .white
-    @Published var brushSize: Int = 4
+    @Published var brushSize: Int = 1
     @Published var eraserSize: Int = 10
     @Published var zoom: CGFloat = 1
     @Published var showGrid: Bool = false
 
     private lazy var colorPanelBridge = ColorPanelBridge(state: self)
 
+    static let maxPencilSize = 64
+    static let maxEraserSize = 500
+
+    var maxSize: Int { tool == .eraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
+
     var currentSize: Int {
         get { tool == .eraser ? eraserSize : brushSize }
         set {
-            let v = max(1, min(64, newValue))
+            let v = max(1, min(maxSize, newValue))
             if tool == .eraser { eraserSize = v } else { brushSize = v }
         }
     }
