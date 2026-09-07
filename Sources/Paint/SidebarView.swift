@@ -193,10 +193,10 @@ struct CheckerboardView: View {
 // MARK: - Palette (AppKit for right-click support)
 
 final class PaletteNSView: NSView {
-    static let columns = 8
-    static let rows = 5
-    static let cell: CGFloat = 20
-    static let gap: CGFloat = 5
+    static let columns = 12
+    static let rows = 4
+    static let cell: CGFloat = 15
+    static let gap: CGFloat = 3.6
     static var preferredSize: NSSize {
         NSSize(width: CGFloat(columns) * cell + CGFloat(columns - 1) * gap,
                height: CGFloat(rows) * cell + CGFloat(rows - 1) * gap)
@@ -216,15 +216,15 @@ final class PaletteNSView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         for (i, color) in EditorState.palette.enumerated() {
             let r = rect(for: i)
-            let path = NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4)
+            let path = NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3)
             color.nsColor.setFill()
             path.fill()
             NSColor.black.withAlphaComponent(0.18).setStroke()
             path.lineWidth = 1
-            NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4).stroke()
+            NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3).stroke()
             if let s = state {
                 if color == s.primary {
-                    let ring = NSBezierPath(roundedRect: r.insetBy(dx: -2, dy: -2), xRadius: 6, yRadius: 6)
+                    let ring = NSBezierPath(roundedRect: r.insetBy(dx: -2, dy: -2), xRadius: 5, yRadius: 5)
                     ring.lineWidth = 2
                     NSColor.controlAccentColor.setStroke()
                     ring.stroke()
