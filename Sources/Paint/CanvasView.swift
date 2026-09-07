@@ -644,7 +644,6 @@ final class CanvasView: NSView {
             switch chars {
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
-            case "x", "X": state.swapColors(); return
             default: break
             }
         }

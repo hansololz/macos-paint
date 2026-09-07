@@ -27,8 +27,8 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 | Select    | S   | drag to select, drag inside to move (source is filled with the secondary color) |
 
 * Tools can also be picked by number: `1` Pencil, `2` Fill, `3` Eraser, `4` Picker, `5` Line, `6` Rect, `7` Select (sidebar order).
-* `X` or `Tab` swaps the primary and secondary colors. `←` / `→` or `[` / `]` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
-* Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel, and the R / G / B / A fields under the wells take 0–255 values directly for the primary or secondary color.
+* `Tab` swaps the primary and secondary colors. `←` / `→` or `[` / `]` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
+* Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
 
 ## Selection & clipboard
 
