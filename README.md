@@ -26,9 +26,9 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 | Rect      | R   | rectangle outline, primary       | rectangle outline, secondary                          |
 | Select    | S   | drag to select, drag inside to move (source is filled with the secondary color) |
 
-* Tools can also be picked by number: `1` Pencil through `7` Select, in sidebar order.
+* Tools can also be picked by number: `1` Pencil, `2` Fill, `3` Eraser, `4` Picker, `5` Line, `6` Rect, `7` Select (sidebar order).
 * `X` or `` ` `` swaps the primary and secondary colors. `←` / `→` or `[` / `]` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
-* Palette (48 colors: grays plus 11 hues, in dark, base, light and pale shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
+* Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
 
 ## Selection & clipboard
 
@@ -42,13 +42,14 @@ until you press Return, click outside them, or switch tools; arrow keys nudge th
 
 `⌘=` / `⌘-` zoom in and out by 10% per step, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles
 the pixel grid (shown at 4× and above). `⌘`+scroll wheel also steps by 10%, pinching zooms
-continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
+continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. Control + scroll wheel scrolls sideways. View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
 instead of scrolling. The rulers on the left, right and bottom show pixel coordinates and
 follow the cursor.
 
 ## Files
 
-Opens and saves PNG and BMP (File ▸ Save As… offers the format). PNG keeps transparency;
+Opens and saves PNG and BMP (File ▸ Save As… offers the format). Drop a PNG or BMP onto the
+window or the Dock icon to open it. PNG keeps transparency;
 BMP is written as 24-bit with transparent pixels laid over white. Image ▸ Resize Canvas…,
 Flip, Rotate and Clear Canvas are pixel-exact.
 

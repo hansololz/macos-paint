@@ -652,7 +652,23 @@ final class CanvasView: NSView {
     // MARK: - Zoom gestures
 
     override func scrollWheel(with event: NSEvent) {
-        let zoomMode = event.modifierFlags.contains(.command) || UserDefaults.standard.scrollWheelZooms
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+        // Control + wheel scrolls horizontally.
+        if mods.contains(.control), !mods.contains(.command),
+           let scrollView = enclosingScrollView {
+            let clip = scrollView.contentView
+            let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 10
+            var origin = clip.bounds.origin
+            origin.x -= delta
+            let maxX = max(0, (scrollView.documentView?.frame.width ?? 0) - clip.bounds.width)
+            origin.x = max(0, min(maxX, origin.x))
+            clip.scroll(to: origin)
+            scrollView.reflectScrolledClipView(clip)
+            return
+        }
+
+        let zoomMode = mods.contains(.command) || UserDefaults.standard.scrollWheelZooms
         guard zoomMode else {
             super.scrollWheel(with: event)
             return

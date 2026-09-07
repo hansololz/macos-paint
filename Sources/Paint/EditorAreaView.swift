@@ -195,6 +195,8 @@ final class EditorAreaView: NSView {
             self?.clipSizeChanged()
         })
 
+        registerForDraggedTypes([.fileURL])
+
         canvas.onHoverChanged = { [weak self] in self?.rulersNeedDisplay() }
         canvas.onZoomStep = { [weak self] delta, anchor in self?.zoomStep(delta, anchorInWindow: anchor) }
         canvas.onZoomBy = { [weak self] factor, anchor in self?.zoomBy(factor: factor, anchorInWindow: anchor) }
@@ -220,6 +222,48 @@ final class EditorAreaView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
         dirtyRect.fill()
+        if isDropTarget {
+            NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+            bounds.fill()
+            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 3), xRadius: 8, yRadius: 8)
+            ring.lineWidth = 3
+            NSColor.controlAccentColor.setStroke()
+            ring.stroke()
+        }
+    }
+
+    // MARK: Drag & drop of image files
+
+    private var isDropTarget = false {
+        didSet { if isDropTarget != oldValue { needsDisplay = true } }
+    }
+
+    static let droppableExtensions: Set<String> = ["png", "bmp"]
+
+    private func droppedImageURLs(_ info: NSDraggingInfo) -> [URL] {
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        return urls.filter { EditorAreaView.droppableExtensions.contains($0.pathExtension.lowercased()) }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let ok = !droppedImageURLs(sender).isEmpty
+        isDropTarget = ok
+        return ok ? .copy : []
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { isDropTarget = false }
+    override func draggingEnded(_ sender: NSDraggingInfo) { isDropTarget = false }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        isDropTarget = false
+        let urls = droppedImageURLs(sender)
+        guard !urls.isEmpty else { return false }
+        for url in urls {
+            NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+                if let error { NSApp.presentError(error) }
+            }
+        }
+        return true
     }
 
     private func clipSizeChanged() {
