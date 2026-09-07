@@ -54,7 +54,9 @@ final class CanvasView: NSView {
         case movingFloating(grab: PixelPoint)
     }
 
-    private var drag: DragState = .none
+    private var drag: DragState = .none {
+        didSet { if state.tool == .select { updateCursor() } }
+    }
     private var didDrag = false
     private var strokeBefore: PixelImage?
     private var cachedImage: CGImage?
@@ -281,7 +283,32 @@ final class CanvasView: NSView {
     }
 
     override func resetCursorRects() {
-        addCursorRect(visibleRect, cursor: NSCursor.crosshair)
+        addCursorRect(visibleRect, cursor: state.tool.cursor)
+        // Inside a selection the Select tool moves pixels rather than selecting: show a hand.
+        if state.tool == .select, let r = (floating?.rect ?? selection)?.scaled(by: zoom) {
+            let clipped = r.intersection(visibleRect)
+            if !clipped.isEmpty { addCursorRect(clipped, cursor: .openHand) }
+        }
+    }
+
+    /// The cursor that belongs at the current hover point for the current tool and drag.
+    private var desiredCursor: NSCursor {
+        switch drag {
+        case .pendingLift, .movingFloating: return .closedHand
+        default: break
+        }
+        if state.tool == .select, let h = hoverPixel, (floating?.rect ?? selection)?.contains(h) == true {
+            return .openHand
+        }
+        return state.tool.cursor
+    }
+
+    /// Cursor rects only fire on crossing their edges, so refresh the cursor explicitly
+    /// whenever the hover point, tool, selection or drag changes under a stationary mouse.
+    private func updateCursor() {
+        guard hoverPixel != nil || floating != nil || selection != nil else { return }
+        window?.invalidateCursorRects(for: self)
+        if hoverPixel != nil { desiredCursor.set() }
     }
 
     private func updateHover(_ event: NSEvent) {
@@ -292,6 +319,7 @@ final class CanvasView: NSView {
     private func hoverChanged(old: PixelPoint?) {
         status.hover = hoverPixel
         onHoverChanged?()
+        if hoverPixel != nil { desiredCursor.set() }
         let size = max(toolSize, 1)
         if let o = old { invalidate(pixels: PixelImage.stampRect(at: o, size: size)) }
         if let n = hoverPixel { invalidate(pixels: PixelImage.stampRect(at: n, size: size)) }
@@ -477,6 +505,7 @@ final class CanvasView: NSView {
 
     private func selectionChanged() {
         status.selection = selection
+        updateCursor()
         if selection != nil {
             if antsTimer == nil {
                 let t = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in
@@ -503,7 +532,7 @@ final class CanvasView: NSView {
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window else { return }
             window.invalidateCursorRects(for: self)
-            if self.hoverPixel != nil { NSCursor.crosshair.set() }
+            if self.hoverPixel != nil { self.desiredCursor.set() }
         }
     }
 

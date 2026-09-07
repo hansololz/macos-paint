@@ -208,6 +208,26 @@ enum SelfTest {
             check(abs(anchorAfter.x - anchorBefore.x) < 0.01 && abs(anchorAfter.y - anchorBefore.y) < 0.01, "zoom anchor stays under cursor")
             wc.editor.applyZoom(1, anchorInWindow: nil)
 
+            // Every tool has a cursor whose hotspot lies inside the image and whose glyph area is drawn.
+            for tool in Tool.allCases {
+                let cursor = tool.cursor
+                let img = cursor.image
+                let hs = cursor.hotSpot
+                let inside = hs.x >= 0 && hs.y >= 0 && hs.x < img.size.width && hs.y < img.size.height
+                var glyphPixels = 0
+                if let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                    let rep = NSBitmapImageRep(cgImage: cg)
+                    let sx = CGFloat(rep.pixelsWide) / img.size.width, sy = CGFloat(rep.pixelsHigh) / img.size.height
+                    let g = ToolCursors.glyphRect
+                    for y in Int(g.minY * sy)..<Int(g.maxY * sy) {
+                        for x in Int(g.minX * sx)..<Int(g.maxX * sx) where (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 {
+                            glyphPixels += 1
+                        }
+                    }
+                }
+                check(inside && glyphPixels > 20, "\(tool.name) cursor has hotspot inside image and a visible glyph")
+            }
+
             print(failures == 0 ? "ALL TESTS PASSED" : "\(failures) FAILURES")
             exit(failures == 0 ? 0 : 1)
         }
