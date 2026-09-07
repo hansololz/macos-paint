@@ -16,6 +16,7 @@ struct SidebarView: View {
                         }
                         Spacer(minLength: 0)
                     }
+                    RGBInputView(state: state)
                     PaletteView(state: state)
                         .frame(height: PaletteNSView.preferredSize.height)
                     Text("Click a swatch for the primary color, right-click for the secondary.")
@@ -126,6 +127,61 @@ struct ToolButton: View {
         }
         .buttonStyle(.plain)
         .help("\(tool.name) (\(tool.shortcut) or \(tool.number))")
+    }
+}
+
+/// Numeric 0–255 entry for the channels of the primary or secondary color.
+struct RGBInputView: View {
+    @ObservedObject var state: EditorState
+    @State private var target: ColorTarget = .primary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("", selection: $target) {
+                Text("Primary").tag(ColorTarget.primary)
+                Text("Secondary").tag(ColorTarget.secondary)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            HStack(spacing: 6) {
+                channelField("R", \.r)
+                channelField("G", \.g)
+                channelField("B", \.b)
+                channelField("A", \.a)
+            }
+            Text("Type 0–255 per channel and press Return.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func channelField(_ label: String, _ channel: WritableKeyPath<RGBA, UInt8>) -> some View {
+        HStack(spacing: 3) {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            TextField("", value: binding(for: channel), format: .number)
+                .textFieldStyle(.roundedBorder)
+                .font(.callout.monospacedDigit())
+                .multilineTextAlignment(.trailing)
+                .frame(width: 42)
+                .controlSize(.small)
+                .help("\(label) channel, 0–255")
+        }
+    }
+
+    /// Reads the channel from the selected color and writes it back clamped to 0–255.
+    private func binding(for channel: WritableKeyPath<RGBA, UInt8>) -> Binding<Int> {
+        Binding(
+            get: { Int(state.color(for: target)[keyPath: channel]) },
+            set: { value in
+                var c = state.color(for: target)
+                c[keyPath: channel] = UInt8(clamping: max(0, min(255, value)))
+                state.setColor(c, for: target)
+            }
+        )
     }
 }
 

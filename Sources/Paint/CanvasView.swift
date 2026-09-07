@@ -660,7 +660,7 @@ final class CanvasView: NSView {
             let clip = scrollView.contentView
             let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 10
             var origin = clip.bounds.origin
-            origin.x -= delta
+            origin.x += delta
             let maxX = max(0, (scrollView.documentView?.frame.width ?? 0) - clip.bounds.width)
             origin.x = max(0, min(maxX, origin.x))
             clip.scroll(to: origin)
