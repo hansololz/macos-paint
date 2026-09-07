@@ -687,7 +687,7 @@ final class CanvasView: NSView {
     override func scrollWheel(with event: NSEvent) {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
 
-        // Control + wheel adjusts the tool size: up grows it, down shrinks it.
+        // Control + wheel adjusts the tool size: up shrinks it, down grows it.
         if mods.contains(.control), !mods.contains(.command) {
             guard state.tool.usesSize else { return }
             var dy = event.scrollingDeltaY
@@ -696,11 +696,11 @@ final class CanvasView: NSView {
             sizeWheelAccumulator += dy
             while sizeWheelAccumulator >= threshold {
                 sizeWheelAccumulator -= threshold
-                state.currentSize += 1
+                state.currentSize -= 1
             }
             while sizeWheelAccumulator <= -threshold {
                 sizeWheelAccumulator += threshold
-                state.currentSize -= 1
+                state.currentSize += 1
             }
             if event.phase == .ended || event.momentumPhase == .ended { sizeWheelAccumulator = 0 }
             return
@@ -708,6 +708,20 @@ final class CanvasView: NSView {
 
         let zoomMode = mods.contains(.command) || UserDefaults.standard.scrollWheelZooms
         guard zoomMode else {
+            // Shift + wheel scrolls horizontally, in the opposite direction from AppKit's default.
+            if mods == [.shift], let scrollView = enclosingScrollView {
+                var dx = event.scrollingDeltaX
+                if dx == 0 { dx = event.scrollingDeltaY }
+                guard dx != 0 else { return }
+                let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : max(scrollView.horizontalLineScroll, 10)
+                let clip = scrollView.contentView
+                var origin = clip.bounds.origin
+                origin.x += dx * step
+                let constrained = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin
+                clip.scroll(to: constrained)
+                scrollView.reflectScrolledClipView(clip)
+                return
+            }
             super.scrollWheel(with: event)
             return
         }
