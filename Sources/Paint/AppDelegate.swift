@@ -32,8 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = NSDocumentController.shared
     }
 
+    private var escapeMonitor: Any?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
+        installEscapeToQuit()
         scheduleDebugSnapshotIfRequested()
         if ProcessInfo.processInfo.environment["PAINT_SELFTEST"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
@@ -86,6 +89,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Escape quits the app from anywhere in a document window. Sheets and modal panels
+    /// (Save, Open, alerts) keep their normal Escape-to-cancel behavior.
+    private func installEscapeToQuit() {
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53,
+                  event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                  NSApp.modalWindow == nil,
+                  let window = event.window,
+                  window.attachedSheet == nil,
+                  window.windowController is DocumentWindowController else { return event }
+            NSApp.terminate(nil)
+            return nil
+        }
+    }
 
     @objc func toggleScrollWheelZoom(_ sender: Any?) {
         UserDefaults.standard.scrollWheelZooms.toggle()

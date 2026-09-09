@@ -712,8 +712,6 @@ final class CanvasView: NSView {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let step = mods.contains(.shift) ? 10 : 1
         switch event.keyCode {
-        case 53: // escape
-            commitFloating(); selection = nil; return
         case 36, 76: // return / enter
             commitFloating(); return
         case 48: // tab
