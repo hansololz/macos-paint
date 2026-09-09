@@ -88,6 +88,22 @@ enum SelfTest {
         click(.right, 401, 401)
         check(px(401, 401) == red, "right fill uses secondary")
 
+        // Double fill: crosses any color, stops only at the boundary color. Canvas is red here.
+        state.tool = .rectangle; state.primary = blue; state.brushSize = 1
+        drag(.left, from: (500, 100), to: (540, 130))      // blue box on red
+        state.tool = .pencil; state.primary = black
+        click(.left, 520, 115)                              // stray black pixel inside the box
+        state.tool = .doubleFill; state.primary = green; state.secondary = white; state.boundary = blue
+        click(.left, 510, 110)
+        check(px(510, 110) == green && px(520, 115) == green && px(539, 129) == green, "double fill paints over any color inside the boundary")
+        check(px(500, 100) == blue && px(540, 130) == blue, "double fill leaves the boundary color alone")
+        check(px(495, 115) == red && px(545, 115) == red, "double fill does not cross the boundary")
+        click(.right, 510, 110)
+        check(px(510, 110) == white && px(520, 115) == white, "right double fill uses the secondary color")
+        click(.left, 500, 100)
+        check(px(500, 100) == blue && px(510, 110) == white, "double fill on a boundary pixel does nothing")
+        state.boundary = black; state.primary = black; state.secondary = red; state.tool = .fill
+
         // Eyedropper: picks a color, then returns to the tool used before it.
         state.tool = .eyedropper
         click(.left, 10, 10)

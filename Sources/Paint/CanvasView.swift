@@ -255,7 +255,7 @@ final class CanvasView: NSView {
     private func drawHoverOutline() {
         guard let h = hoverPixel else { return }
         switch state.tool {
-        case .pencil, .eraser, .line, .rectangle, .fill, .eyedropper: break
+        case .pencil, .eraser, .line, .rectangle, .fill, .doubleFill, .eyedropper: break
         default: return
         }
         if case .selecting = drag { return }
@@ -375,6 +375,15 @@ final class CanvasView: NSView {
             let c = color(for: button)
             mutate { $0.floodFill(at: raw, with: c) }
             document.registerUndo(restoring: before, actionName: "Fill")
+            needsDisplay = true
+
+        case .doubleFill:
+            guard document.image.contains(raw) else { return }
+            let before = document.image
+            let c = color(for: button)
+            let boundary = state.boundary
+            mutate { $0.boundaryFill(at: raw, with: c, boundary: boundary) }
+            document.registerUndo(restoring: before, actionName: "Double Fill")
             needsDisplay = true
 
         case .eyedropper:

@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case pencil, fill, eraser, eyedropper, line, rectangle, select
+    case pencil, fill, eraser, eyedropper, doubleFill, line, rectangle, select
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eraser: return "Eraser"
         case .fill: return "Fill"
         case .eyedropper: return "Picker"
+        case .doubleFill: return "Double Fill"
         case .line: return "Line"
         case .rectangle: return "Rect"
         case .select: return "Select"
@@ -25,6 +26,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eraser: return "eraser.fill"
         case .fill: return "drop.fill"
         case .eyedropper: return "eyedropper"
+        case .doubleFill: return "drop.circle.fill"
         case .line: return "line.diagonal"
         case .rectangle: return "rectangle"
         case .select: return "rectangle.dashed"
@@ -37,6 +39,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eraser: return "X"
         case .fill: return "G"
         case .eyedropper: return "I"
+        case .doubleFill: return "B"
         case .line: return "L"
         case .rectangle: return "R"
         case .select: return "M"
@@ -49,6 +52,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eraser: return "Left button paints over with the secondary color. Right button replaces only pixels of the primary color with the secondary color."
         case .fill: return "Fills the connected area of identical color. Left button uses the primary color, right button the secondary."
         case .eyedropper: return "Picks the color under the cursor, then returns to the previous tool. Left button sets the primary color, right button the secondary."
+        case .doubleFill: return "Fills every connected pixel, whatever its color, until the boundary color is reached. Left button uses the primary color, right button the secondary. Double-click a swatch to set the boundary color."
         case .line: return "Drag to draw a straight line. Left button uses the primary color, right button the secondary."
         case .rectangle: return "Drag to draw a rectangle outline. Left button uses the primary color, right button the secondary."
         case .select: return "Drag to select pixels. Drag inside a selection to move it. Use ⌘C, ⌘X, ⌘V and Delete."

@@ -213,6 +213,42 @@ struct PixelImage {
         }
     }
 
+    /// Boundary fill: paints the region connected to `p` with `color`, regardless of the
+    /// colors inside it, stopping only at pixels of the `boundary` color (and the image edge).
+    /// Clicking a boundary pixel does nothing.
+    mutating func boundaryFill(at p: PixelPoint, with color: RGBA, boundary: RGBA) {
+        guard contains(p), self[p.x, p.y] != boundary else { return }
+        // Filled pixels may still differ from the boundary, so track visits explicitly.
+        var visited = [Bool](repeating: false, count: width * height)
+        @inline(__always) func inside(_ x: Int, _ y: Int) -> Bool {
+            !visited[y * width + x] && self[x, y] != boundary
+        }
+        var stack: [PixelPoint] = [p]
+        while let s = stack.popLast() {
+            guard inside(s.x, s.y) else { continue }
+            var x1 = s.x
+            while x1 > 0 && inside(x1 - 1, s.y) { x1 -= 1 }
+            var spanAbove = false
+            var spanBelow = false
+            var x = x1
+            while x < width && inside(x, s.y) {
+                self[x, s.y] = color
+                visited[s.y * width + x] = true
+                if s.y > 0 {
+                    let above = inside(x, s.y - 1)
+                    if above && !spanAbove { stack.append(PixelPoint(x, s.y - 1)); spanAbove = true }
+                    else if !above { spanAbove = false }
+                }
+                if s.y < height - 1 {
+                    let below = inside(x, s.y + 1)
+                    if below && !spanBelow { stack.append(PixelPoint(x, s.y + 1)); spanBelow = true }
+                    else if !below { spanBelow = false }
+                }
+                x += 1
+            }
+        }
+    }
+
     func cropped(_ r: PixelRect) -> PixelImage? {
         let r = r.intersection(bounds)
         guard !r.isEmpty else { return nil }
