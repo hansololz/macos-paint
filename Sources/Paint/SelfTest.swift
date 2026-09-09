@@ -15,7 +15,7 @@ enum SelfTest {
         let state = doc.state
         guard let window = wc.window else { print("FAIL no window"); exit(1) }
         wc.editor.applyZoom(1, anchorInWindow: nil)
-        wc.editor.scrollView.contentView.scroll(to: .zero)
+        wc.editor.centerCanvas()
         window.makeFirstResponder(canvas)
 
         func winPoint(_ x: Int, _ y: Int) -> NSPoint {
@@ -206,6 +206,18 @@ enum SelfTest {
             wc.editor.applyZoom(8, anchorInWindow: anchorBefore)
             let anchorAfter = winPoint(100, 100)
             check(abs(anchorAfter.x - anchorBefore.x) < 0.01 && abs(anchorAfter.y - anchorBefore.y) < 0.01, "zoom anchor stays under cursor")
+            wc.editor.applyZoom(1, anchorInWindow: nil)
+
+            // ...even when the canvas is smaller than the viewport and near its corner.
+            doc.replaceImage(PixelImage(width: 64, height: 48, fill: white), actionName: "Reset")
+            wc.editor.applyZoom(1, anchorInWindow: nil)
+            wc.editor.centerCanvas()
+            let cornerBefore = winPoint(2, 45)
+            wc.editor.applyZoom(6, anchorInWindow: cornerBefore)
+            let cornerAfter = winPoint(2, 45)
+            check(abs(cornerAfter.x - cornerBefore.x) < 0.01 && abs(cornerAfter.y - cornerBefore.y) < 0.01, "zoom anchor stays under cursor for small canvas")
+            wc.editor.applyZoom(1, anchorInWindow: nil)
+            doc.replaceImage(PixelImage(width: 800, height: 600, fill: white), actionName: "Reset")
             wc.editor.applyZoom(1, anchorInWindow: nil)
 
             // Every tool has a cursor whose hotspot lies inside the image and whose glyph area is drawn.

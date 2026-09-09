@@ -647,12 +647,45 @@ final class CanvasView: NSView {
 
     // MARK: - Keyboard
 
-    /// Scrolls the visible area horizontally by `dx` points (positive = right), clamped to the content.
-    private func scrollHorizontally(by dx: CGFloat) {
+    /// Movement keys currently held down, so that two held keys move diagonally: macOS only
+    /// auto-repeats the most recently pressed key, so every repeat combines the whole held set.
+    private var heldMoveKeys: Set<String> = []
+
+    private static func moveKeyName(_ event: NSEvent) -> String? {
+        switch event.keyCode {
+        case 123: return "left"
+        case 124: return "right"
+        case 125: return "down"
+        case 126: return "up"
+        default:
+            guard let c = event.charactersIgnoringModifiers?.lowercased(), "wasd".contains(c), c.count == 1 else { return nil }
+            return c
+        }
+    }
+
+    /// Combined direction of the held keys in `keys` (x: right positive, y: down positive).
+    private func heldDirection(left: String, right: String, up: String, down: String) -> (dx: Int, dy: Int) {
+        ((heldMoveKeys.contains(right) ? 1 : 0) - (heldMoveKeys.contains(left) ? 1 : 0),
+         (heldMoveKeys.contains(down) ? 1 : 0) - (heldMoveKeys.contains(up) ? 1 : 0))
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if let k = CanvasView.moveKeyName(event) { heldMoveKeys.remove(k) }
+        super.keyUp(with: event)
+    }
+
+    override func resignFirstResponder() -> Bool {
+        heldMoveKeys.removeAll()
+        return super.resignFirstResponder()
+    }
+
+    /// Scrolls the visible area by `dx` / `dy` points (positive = right / down), clamped to the content.
+    private func scrollView(dx: CGFloat, dy: CGFloat) {
         guard let scrollView = enclosingScrollView else { return }
         let clip = scrollView.contentView
         var origin = clip.bounds.origin
         origin.x += dx
+        origin.y += dy
         let constrained = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin
         clip.scroll(to: constrained)
         scrollView.reflectScrolledClipView(clip)
@@ -670,25 +703,34 @@ final class CanvasView: NSView {
             state.swapColors(); return
         case 51, 117: // delete / forward delete
             deleteSelection(); return
-        case 123: // left arrow
-            if floating != nil { nudgeFloating(dx: -step, dy: 0); return }
-            if state.tool.usesSize { state.currentSize -= step; return }
-        case 124: // right arrow
-            if floating != nil { nudgeFloating(dx: step, dy: 0); return }
-            if state.tool.usesSize { state.currentSize += step; return }
-        case 125: if floating != nil { nudgeFloating(dx: 0, dy: step); return }
-        case 126: if floating != nil { nudgeFloating(dx: 0, dy: -step); return }
+        case 123...126: // arrow keys
+            if floating != nil {
+                // Nudge the floating selection; held arrows combine so two of them move diagonally.
+                heldMoveKeys.insert(CanvasView.moveKeyName(event)!)
+                let d = heldDirection(left: "left", right: "right", up: "up", down: "down")
+                nudgeFloating(dx: d.dx * step, dy: d.dy * step)
+                return
+            }
+            if state.tool.usesSize {
+                if event.keyCode == 123 { state.currentSize -= step; return }
+                if event.keyCode == 124 { state.currentSize += step; return }
+            }
         default: break
         }
 
         if mods.isSubset(of: [.shift]), let chars = event.charactersIgnoringModifiers, chars.count == 1 {
+            let scrollStep: CGFloat = mods.contains(.shift) ? 400 : 100
             if let t = Tool.from(shortcut: chars) { state.tool = t; return }
             if let n = Int(chars), n >= 1, n <= Tool.allCases.count { state.tool = Tool.allCases[n - 1]; return }
             switch chars {
             case "f": window?.toggleFullScreen(nil); return
-            // A / D scroll the view left / right; Shift scrolls by a larger amount.
-            case "a": scrollHorizontally(by: mods.contains(.shift) ? -400 : -100); return
-            case "d": scrollHorizontally(by: mods.contains(.shift) ? 400 : 100); return
+            // W / A / S / D scroll the view up / left / down / right; two held keys scroll diagonally
+            // and Shift scrolls by a larger amount.
+            case "w", "a", "s", "d":
+                heldMoveKeys.insert(chars.lowercased())
+                let d = heldDirection(left: "a", right: "d", up: "w", down: "s")
+                scrollView(dx: CGFloat(d.dx) * scrollStep, dy: CGFloat(d.dy) * scrollStep)
+                return
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
             default: break

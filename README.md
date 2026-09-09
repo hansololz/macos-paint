@@ -24,19 +24,19 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 | Picker    | I   | sets primary from pixel          | sets secondary from pixel                             |
 | Line      | L   | straight line, primary           | straight line, secondary                              |
 | Rect      | R   | rectangle outline, primary       | rectangle outline, secondary                          |
-| Select    | S   | drag to select, drag inside to move (source is filled with the secondary color) |
+| Select    | M   | drag to select, drag inside to move (source is filled with the secondary color) |
 
 * The cursor shows the active tool: a crosshair marks the exact pixel and the tool's icon sits above and to the right of it. With the Select tool the cursor becomes a hand over a selection, where dragging moves it instead of selecting.
 * Tools can also be picked by number: `1` Pencil, `2` Fill, `3` Eraser, `4` Picker, `5` Line, `6` Rect, `7` Select (sidebar order).
 * `F` toggles full screen (press it again to leave).
-* `A` / `D` scroll the canvas left / right; hold Shift to scroll further per press.
+* `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.
 * `Tab` swaps the primary and secondary colors. `←` / `→` or `[` / `]` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
 * Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
 
 ## Selection & clipboard
 
 `⌘A` select all, `⌘D` deselect, `⌘C` / `⌘X` / `⌘V` copy, cut, paste. Pasted pixels float
-until you press Return, click outside them, or switch tools; arrow keys nudge them
+until you press Return, click outside them, or switch tools; arrow keys nudge them, two held arrows diagonally
 (Shift = 10 px). Delete clears the selection to the secondary color. With no selection,
 `⌘C` copies the whole image. Pasting an image larger than the canvas grows the canvas
 (anchored top-left, new pixels in the secondary color) so the whole image fits.

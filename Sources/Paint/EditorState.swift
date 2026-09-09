@@ -39,7 +39,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eyedropper: return "I"
         case .line: return "L"
         case .rectangle: return "R"
-        case .select: return "S"
+        case .select: return "M"
         }
     }
 

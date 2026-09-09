@@ -1,8 +1,11 @@
 import AppKit
 
-/// Scroll document view that keeps the canvas centred when it is smaller than the viewport.
+/// Scroll document view that surrounds the canvas with half a viewport of empty margin on every side,
+/// so the canvas can be scrolled freely and zooming can keep any pixel fixed under the cursor.
 final class CanvasContainerView: NSView {
     let canvas: CanvasView
+    /// Empty margin on each side of the canvas.
+    private(set) var padding = NSSize.zero
 
     init(canvas: CanvasView) {
         self.canvas = canvas
@@ -16,9 +19,10 @@ final class CanvasContainerView: NSView {
 
     func relayout(clipSize: NSSize) {
         let cs = canvas.frame.size
-        let newSize = NSSize(width: max(cs.width, clipSize.width), height: max(cs.height, clipSize.height))
+        padding = NSSize(width: floor(clipSize.width / 2), height: floor(clipSize.height / 2))
+        let newSize = NSSize(width: cs.width + 2 * padding.width, height: cs.height + 2 * padding.height)
         if frame.size != newSize { setFrameSize(newSize) }
-        let origin = NSPoint(x: floor((newSize.width - cs.width) / 2), y: floor((newSize.height - cs.height) / 2))
+        let origin = NSPoint(x: padding.width, y: padding.height)
         if canvas.frame.origin != origin {
             canvas.setFrameOrigin(origin)
             needsDisplay = true
@@ -273,8 +277,50 @@ final class EditorAreaView: NSView {
         return true
     }
 
+    private var hasCenteredCanvas = false
+
+    /// Re-pads the container for the current viewport size, keeping whatever was in the middle of the
+    /// viewport in the middle (or centring the canvas the first time the viewport gets a size).
     private func clipSizeChanged() {
-        container.relayout(clipSize: scrollView.contentView.bounds.size)
+        let clip = scrollView.contentView
+        let size = clip.bounds.size
+        let mid = NSPoint(x: size.width / 2, y: size.height / 2)
+        let keep = hasCenteredCanvas ? canvasPoint(atViewportOffset: mid) : nil
+        container.relayout(clipSize: size)
+        if let keep {
+            scroll(canvasPoint: keep, toViewportOffset: mid)
+        } else if size.width > 0, size.height > 0 {
+            centerCanvas()
+        }
+        rulersNeedDisplay()
+    }
+
+    // MARK: Scrolling helpers (canvas points are in the canvas's own zoomed coordinates)
+
+    /// The canvas point currently displayed at `offset` from the viewport's top-left corner.
+    private func canvasPoint(atViewportOffset offset: NSPoint) -> NSPoint {
+        let clip = scrollView.contentView
+        return NSPoint(x: clip.bounds.minX + offset.x - canvas.frame.minX,
+                       y: clip.bounds.minY + offset.y - canvas.frame.minY)
+    }
+
+    /// Scrolls so that `point` on the canvas appears at `offset` from the viewport's top-left corner,
+    /// as far as the container's margins allow.
+    private func scroll(canvasPoint point: NSPoint, toViewportOffset offset: NSPoint) {
+        let clip = scrollView.contentView
+        var origin = NSPoint(x: canvas.frame.minX + point.x - offset.x, y: canvas.frame.minY + point.y - offset.y)
+        origin.x = max(0, min(origin.x, container.frame.width - clip.bounds.width))
+        origin.y = max(0, min(origin.y, container.frame.height - clip.bounds.height))
+        clip.scroll(to: origin)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    /// Scrolls the canvas into the middle of the viewport.
+    func centerCanvas() {
+        let clip = scrollView.contentView.bounds.size
+        scroll(canvasPoint: NSPoint(x: canvas.frame.width / 2, y: canvas.frame.height / 2),
+               toViewportOffset: NSPoint(x: clip.width / 2, y: clip.height / 2))
+        hasCenteredCanvas = true
         rulersNeedDisplay()
     }
 
@@ -299,6 +345,7 @@ final class EditorAreaView: NSView {
             if state.zoom != newZoom { state.zoom = newZoom }
             return
         }
+        // The image pixel under the anchor (or under the middle of the viewport) stays put.
         let anchorWin = anchorInWindow ?? clip.convert(NSPoint(x: clip.bounds.midX, y: clip.bounds.midY), to: nil)
         let anchorInCanvas = canvas.convert(anchorWin, from: nil)
         let pixelPt = CGPoint(x: anchorInCanvas.x / oldZoom, y: anchorInCanvas.y / oldZoom)
@@ -307,13 +354,7 @@ final class EditorAreaView: NSView {
 
         canvas.zoom = newZoom
         container.relayout(clipSize: clip.bounds.size)
-
-        let newAnchorDoc = CGPoint(x: canvas.frame.minX + pixelPt.x * newZoom, y: canvas.frame.minY + pixelPt.y * newZoom)
-        var origin = CGPoint(x: newAnchorDoc.x - offset.x, y: newAnchorDoc.y - offset.y)
-        origin.x = max(0, min(origin.x, container.frame.width - clip.bounds.width))
-        origin.y = max(0, min(origin.y, container.frame.height - clip.bounds.height))
-        clip.scroll(to: origin)
-        scrollView.reflectScrolledClipView(clip)
+        scroll(canvasPoint: NSPoint(x: pixelPt.x * newZoom, y: pixelPt.y * newZoom), toViewportOffset: offset)
 
         if state.zoom != newZoom { state.zoom = newZoom }
         rulersNeedDisplay()
@@ -336,6 +377,7 @@ final class EditorAreaView: NSView {
         guard clip.width > 0, clip.height > 0 else { return }
         let fit = min((clip.width - 16) / CGFloat(img.width), (clip.height - 16) / CGFloat(img.height))
         applyZoom(floor(fit * 100) / 100, anchorInWindow: nil)
+        centerCanvas()
     }
 
     func zoomToFitIfNeeded() {
@@ -345,6 +387,7 @@ final class EditorAreaView: NSView {
             zoomToFit()
         } else {
             applyZoom(1, anchorInWindow: nil)
+            centerCanvas()
         }
     }
 }
