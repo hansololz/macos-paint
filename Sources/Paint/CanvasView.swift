@@ -709,20 +709,6 @@ final class CanvasView: NSView {
 
         let zoomMode = mods.contains(.command) || UserDefaults.standard.scrollWheelZooms
         guard zoomMode else {
-            // Shift + wheel scrolls horizontally, in the opposite direction from AppKit's default.
-            if mods == [.shift], let scrollView = enclosingScrollView {
-                var dx = event.scrollingDeltaX
-                if dx == 0 { dx = event.scrollingDeltaY }
-                guard dx != 0 else { return }
-                let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : max(scrollView.horizontalLineScroll, 10)
-                let clip = scrollView.contentView
-                var origin = clip.bounds.origin
-                origin.x += dx * step
-                let constrained = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin
-                clip.scroll(to: constrained)
-                scrollView.reflectScrolledClipView(clip)
-                return
-            }
             super.scrollWheel(with: event)
             return
         }
