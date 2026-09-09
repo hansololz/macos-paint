@@ -105,7 +105,8 @@ final class CanvasView: NSView {
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    /// The click that brings an unfocused window to the front only activates it; it doesn't paint.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { false }
     override func menu(for event: NSEvent) -> NSMenu? { nil }
 
     // MARK: - Image plumbing
@@ -275,8 +276,11 @@ final class CanvasView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let t = trackingArea { removeTrackingArea(t) }
+        // `.activeAlways` so hover and the tool cursor keep working when the window isn't key
+        // (e.g. after switching to another app and mousing back over the canvas). Cursor rects
+        // only apply in the key window, so `.cursorUpdate` carries the cursor in that case.
         let t = NSTrackingArea(rect: .zero,
-                               options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                               options: [.mouseMoved, .mouseEnteredAndExited, .cursorUpdate, .activeAlways, .inVisibleRect],
                                owner: self, userInfo: nil)
         addTrackingArea(t)
         trackingArea = t
@@ -326,8 +330,19 @@ final class CanvasView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) { updateHover(event) }
-    override func mouseEntered(with event: NSEvent) { updateHover(event) }
+    override func mouseEntered(with event: NSEvent) {
+        updateHover(event)
+        if hoverPixel != nil { desiredCursor.set() }
+    }
     override func mouseExited(with event: NSEvent) { hoverPixel = nil }
+
+    /// Sent when the mouse enters the tracking area and whenever AppKit re-evaluates the cursor
+    /// (window becoming key, tracking areas rebuilt). Unlike cursor rects this also fires for
+    /// non-key windows, which is what keeps the tool cursor correct after the app was unfocused.
+    override func cursorUpdate(with event: NSEvent) {
+        updateHover(event)
+        if hoverPixel != nil { desiredCursor.set() } else { super.cursorUpdate(with: event) }
+    }
 
     // MARK: - Mouse interaction
 
@@ -343,6 +358,8 @@ final class CanvasView: NSView {
         let raw = pixelPoint(for: event)
         didDrag = false
         updateHover(event)
+        // A click on a non-key window makes it key; make sure the cursor matches the tool right away.
+        if hoverPixel != nil { desiredCursor.set() }
 
         switch state.tool {
         case .pencil, .eraser:
