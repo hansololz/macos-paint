@@ -271,13 +271,14 @@ struct StatusBarView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Label(cursorText, systemImage: "cursorarrow")
-                .frame(minWidth: 110, alignment: .leading)
             if let s = status.selection {
                 Label("\(s.width) × \(s.height) at \(s.x), \(s.y)", systemImage: "rectangle.dashed")
             }
             Spacer()
             Label("\(status.imageWidth) × \(status.imageHeight) px", systemImage: "photo")
+            Divider().frame(height: 12)
+            Label(cursorText, systemImage: "cursorarrow")
+                .frame(minWidth: 90, alignment: .leading)
             Divider().frame(height: 12)
             Button { zoomStep(-1) } label: { Image(systemName: "minus.magnifyingglass") }
                 .buttonStyle(.borderless)
