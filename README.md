@@ -31,7 +31,8 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 * `F` toggles full screen (press it again to leave).
 * `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.
 * `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
-* Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
+* Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary, double-click for the boundary color (the primary is left as it was before the double-click). "Color Picker…" or clicking a color well opens the system color panel.
+* The boundary color is shown in its own well to the right of the primary/secondary labels and is marked in the palette by a small dot in the swatch's corner.
 
 ## Selection & clipboard
 

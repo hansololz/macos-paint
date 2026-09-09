@@ -240,6 +240,27 @@ enum SelfTest {
                 check(inside && glyphPixels > 20, "\(tool.name) cursor has hotspot inside image and a visible glyph")
             }
 
+            // Palette: single click sets primary, double-click sets boundary and keeps the primary.
+            do {
+                let palette = PaletteNSView(frame: NSRect(origin: .zero, size: PaletteNSView.preferredSize))
+                palette.state = state
+                state.primary = black; state.boundary = black
+                func paletteEvent(index: Int, clickCount: Int) -> NSEvent {
+                    let col = index % PaletteNSView.columns, row = index / PaletteNSView.columns
+                    let c = PaletteNSView.cell, g = PaletteNSView.gap
+                    let p = NSPoint(x: CGFloat(col) * (c + g) + c / 2, y: CGFloat(row) * (c + g) + c / 2)
+                    return NSEvent.mouseEvent(with: .leftMouseDown, location: palette.convert(p, to: nil), modifierFlags: [],
+                                              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil,
+                                              eventNumber: 0, clickCount: clickCount, pressure: 1)!
+                }
+                palette.mouseDown(with: paletteEvent(index: 13, clickCount: 1))
+                check(state.primary == EditorState.palette[13] && state.boundary == black, "palette click sets the primary color")
+                palette.mouseDown(with: paletteEvent(index: 20, clickCount: 1))
+                palette.mouseDown(with: paletteEvent(index: 20, clickCount: 2))
+                check(state.boundary == EditorState.palette[20] && state.primary == EditorState.palette[13],
+                      "palette double-click sets the boundary color and restores the primary")
+            }
+
             print(failures == 0 ? "ALL TESTS PASSED" : "\(failures) FAILURES")
             exit(failures == 0 ? 0 : 1)
         }

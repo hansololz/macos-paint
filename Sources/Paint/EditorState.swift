@@ -70,7 +70,7 @@ enum Tool: String, CaseIterable, Identifiable {
     }
 }
 
-enum ColorTarget { case primary, secondary }
+enum ColorTarget { case primary, secondary, boundary }
 
 /// Per-document editing state shared between the canvas, sidebar and status bar.
 final class EditorState: ObservableObject {
@@ -101,6 +101,8 @@ final class EditorState: ObservableObject {
     private(set) var toolBeforeEyedropper: Tool = .pencil
     @Published var primary: RGBA = .black
     @Published var secondary: RGBA = .white
+    /// Boundary color, chosen by double-clicking a palette swatch.
+    @Published var boundary: RGBA = .black
     @Published var brushSize: Int = 1
     @Published var eraserSize: Int = 10
     @Published var zoom: CGFloat = 1
@@ -130,17 +132,23 @@ final class EditorState: ObservableObject {
     func resetColors() {
         primary = .black
         secondary = .white
+        boundary = .black
     }
 
     func setColor(_ color: RGBA, for target: ColorTarget) {
         switch target {
         case .primary: primary = color
         case .secondary: secondary = color
+        case .boundary: boundary = color
         }
     }
 
     func color(for target: ColorTarget) -> RGBA {
-        target == .primary ? primary : secondary
+        switch target {
+        case .primary: return primary
+        case .secondary: return secondary
+        case .boundary: return boundary
+        }
     }
 
     func openColorPanel(for target: ColorTarget) {
@@ -163,7 +171,7 @@ final class StatusState: ObservableObject {
     @Published var imageHeight: Int = 0
 }
 
-/// Routes the system color panel to a primary/secondary slot of an EditorState.
+/// Routes the system color panel to a primary/secondary/boundary slot of an EditorState.
 final class ColorPanelBridge: NSObject {
     private weak var state: EditorState?
     private var target: ColorTarget = .primary
@@ -181,7 +189,11 @@ final class ColorPanelBridge: NSObject {
         panel.setTarget(self)
         panel.setAction(#selector(colorChanged(_:)))
         panel.color = state.color(for: target).nsColor
-        panel.title = target == .primary ? "Primary Color" : "Secondary Color"
+        switch target {
+        case .primary: panel.title = "Primary Color"
+        case .secondary: panel.title = "Secondary Color"
+        case .boundary: panel.title = "Boundary Color"
+        }
         panel.orderFront(nil)
     }
 

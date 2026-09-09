@@ -15,10 +15,18 @@ struct SidebarView: View {
                             colorRow(label: "Secondary", color: state.secondary, hint: "right button")
                         }
                         Spacer(minLength: 0)
+                        VStack(spacing: 3) {
+                            BoundaryWellView(state: state)
+                            Text("Boundary").font(.caption.weight(.medium))
+                            Text("double-click")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .fixedSize()
                     }
                     PaletteView(state: state)
                         .frame(height: PaletteNSView.preferredSize.height)
-                    Text("Click a swatch for the primary color, right-click for the secondary.")
+                    Text("Click a swatch for the primary color, right-click for the secondary, double-click for the boundary.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -134,25 +142,38 @@ struct ColorWellsView: View {
     @ObservedObject var state: EditorState
 
     var body: some View {
-        VStack(spacing: 4) {
-            ZStack(alignment: .topLeading) {
-                swatch(state.secondary)
-                    .offset(x: 20, y: 20)
-                    .onTapGesture { state.openColorPanel(for: .secondary) }
-                    .help("Secondary color (right button). Click to edit.")
-                swatch(state.primary)
-                    .onTapGesture { state.openColorPanel(for: .primary) }
-                    .help("Primary color (left button). Click to edit.")
-            }
-            .frame(width: 58, height: 58, alignment: .topLeading)
+        ZStack(alignment: .topLeading) {
+            ColorSwatch(color: state.secondary)
+                .offset(x: 20, y: 20)
+                .onTapGesture { state.openColorPanel(for: .secondary) }
+                .help("Secondary color (right button). Click to edit.")
+            ColorSwatch(color: state.primary)
+                .onTapGesture { state.openColorPanel(for: .primary) }
+                .help("Primary color (left button). Click to edit.")
         }
+        .frame(width: 58, height: 58, alignment: .topLeading)
         .help("Press Tab to swap the primary and secondary colors.")
     }
+}
 
-    private func swatch(_ c: RGBA) -> some View {
+/// The boundary color well, shown to the right of the primary/secondary labels.
+struct BoundaryWellView: View {
+    @ObservedObject var state: EditorState
+
+    var body: some View {
+        ColorSwatch(color: state.boundary)
+            .onTapGesture { state.openColorPanel(for: .boundary) }
+            .help("Boundary color (double-click a palette swatch). Click to edit.")
+    }
+}
+
+struct ColorSwatch: View {
+    let color: RGBA
+
+    var body: some View {
         ZStack {
             CheckerboardView()
-            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(c.swiftUIColor)
+            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color.swiftUIColor)
         }
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
@@ -220,12 +241,20 @@ final class PaletteNSView: NSView {
                     NSColor.controlAccentColor.setStroke()
                     ring.stroke()
                 }
+                let contrast = (Int(color.r) + Int(color.g) + Int(color.b) > 600) ? NSColor.black : NSColor.white
                 if color == s.secondary {
                     let ring = NSBezierPath(roundedRect: r.insetBy(dx: 2.5, dy: 2.5), xRadius: 2, yRadius: 2)
                     ring.lineWidth = 1.5
-                    ((Int(color.r) + Int(color.g) + Int(color.b) > 600) ? NSColor.black : NSColor.white).withAlphaComponent(0.8).setStroke()
+                    contrast.withAlphaComponent(0.8).setStroke()
                     ring.setLineDash([2, 2], count: 2, phase: 0)
                     ring.stroke()
+                }
+                if color == s.boundary {
+                    // Small solid dot in the bottom-right corner marks the boundary color.
+                    let d: CGFloat = 4
+                    let dot = NSBezierPath(ovalIn: NSRect(x: r.maxX - d - 2, y: r.maxY - d - 2, width: d, height: d))
+                    contrast.withAlphaComponent(0.9).setFill()
+                    dot.fill()
                 }
             }
         }
@@ -236,8 +265,20 @@ final class PaletteNSView: NSView {
         return nil
     }
 
+    /// Primary color before the first click of a possible double-click, restored when the
+    /// second click turns out to be a boundary-color selection.
+    private var primaryBeforeClick: RGBA?
+
     override func mouseDown(with event: NSEvent) {
-        if let c = color(at: convert(event.locationInWindow, from: nil)) { state?.primary = c }
+        guard let state, let c = color(at: convert(event.locationInWindow, from: nil)) else { return }
+        if event.clickCount == 2 {
+            // Double-click picks the boundary color and undoes the primary change of the first click.
+            if let previous = primaryBeforeClick { state.primary = previous }
+            state.boundary = c
+        } else {
+            primaryBeforeClick = state.primary
+            state.primary = c
+        }
     }
 
     override func rightMouseDown(with event: NSEvent) {
