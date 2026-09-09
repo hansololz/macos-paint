@@ -34,7 +34,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var shortcut: String {
         switch self {
         case .pencil: return "P"
-        case .eraser: return "E"
+        case .eraser: return "X"
         case .fill: return "G"
         case .eyedropper: return "I"
         case .line: return "L"

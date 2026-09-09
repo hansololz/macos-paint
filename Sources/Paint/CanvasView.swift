@@ -731,8 +731,9 @@ final class CanvasView: NSView {
                 let d = heldDirection(left: "a", right: "d", up: "w", down: "s")
                 scrollView(dx: CGFloat(d.dx) * scrollStep, dy: CGFloat(d.dy) * scrollStep)
                 return
-            case "[": state.currentSize -= 1; return
-            case "]": state.currentSize += 1; return
+            // Q / E (or [ / ]) shrink / grow the tool size; Shift steps by 10.
+            case "q", "[": state.currentSize -= step; return
+            case "e", "]": state.currentSize += step; return
             default: break
             }
         }
