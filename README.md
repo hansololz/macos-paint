@@ -29,6 +29,7 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 * The cursor shows the active tool: a crosshair marks the exact pixel and the tool's icon sits above and to the right of it. With the Select tool the cursor becomes a hand over a selection, where dragging moves it instead of selecting.
 * Tools can also be picked by number: `1` Pencil, `2` Fill, `3` Eraser, `4` Picker, `5` Line, `6` Rect, `7` Select (sidebar order).
 * `F` toggles full screen (press it again to leave).
+* `A` / `D` scroll the canvas left / right; hold Shift to scroll further per press.
 * `Tab` swaps the primary and secondary colors. `←` / `→` or `[` / `]` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
 * Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary. "Color Picker…" or clicking a color well opens the system color panel.
 
@@ -43,7 +44,7 @@ until you press Return, click outside them, or switch tools; arrow keys nudge th
 ## Zoom & rulers
 
 `⌘=` / `⌘-` zoom in and out by 10% per step, `⌘0` actual size, `⌘9` zoom to fit, `⌘'` toggles
-the pixel grid (shown at 4× and above). `⌘`+scroll wheel also steps by 10%, pinching zooms
+the pixel grid (on by default, shown at 4× and above). `⌘`+scroll wheel also steps by 10%, pinching zooms
 continuously, and the status bar slider covers 10% to 6400%; all zoom around the cursor. Control + scroll wheel changes the size of the current tool (up grows, down shrinks). View ▸ "Zoom with Scroll Wheel" makes the plain scroll wheel zoom
 instead of scrolling. The rulers on the left, right and bottom show pixel coordinates and
 follow the cursor.

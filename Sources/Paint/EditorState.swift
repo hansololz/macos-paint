@@ -104,7 +104,7 @@ final class EditorState: ObservableObject {
     @Published var brushSize: Int = 1
     @Published var eraserSize: Int = 10
     @Published var zoom: CGFloat = 1
-    @Published var showGrid: Bool = false
+    @Published var showGrid: Bool = true
 
     private lazy var colorPanelBridge = ColorPanelBridge(state: self)
 

@@ -647,6 +647,17 @@ final class CanvasView: NSView {
 
     // MARK: - Keyboard
 
+    /// Scrolls the visible area horizontally by `dx` points (positive = right), clamped to the content.
+    private func scrollHorizontally(by dx: CGFloat) {
+        guard let scrollView = enclosingScrollView else { return }
+        let clip = scrollView.contentView
+        var origin = clip.bounds.origin
+        origin.x += dx
+        let constrained = clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin
+        clip.scroll(to: constrained)
+        scrollView.reflectScrolledClipView(clip)
+    }
+
     override func keyDown(with event: NSEvent) {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let step = mods.contains(.shift) ? 10 : 1
@@ -675,6 +686,9 @@ final class CanvasView: NSView {
             if let n = Int(chars), n >= 1, n <= Tool.allCases.count { state.tool = Tool.allCases[n - 1]; return }
             switch chars {
             case "f": window?.toggleFullScreen(nil); return
+            // A / D scroll the view left / right; Shift scrolls by a larger amount.
+            case "a": scrollHorizontally(by: mods.contains(.shift) ? -400 : -100); return
+            case "d": scrollHorizontally(by: mods.contains(.shift) ? 400 : 100); return
             case "[": state.currentSize -= 1; return
             case "]": state.currentSize += 1; return
             default: break
