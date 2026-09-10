@@ -26,7 +26,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .eraser: return "eraser.fill"
         case .fill: return "drop.fill"
         case .eyedropper: return "eyedropper"
-        case .doubleFill: return "drop.circle.fill"
+        case .doubleFill: return "drop.fill" // composed into two droplets by Tool.glyph
         case .line: return "line.diagonal"
         case .rectangle: return "rectangle"
         case .select: return "rectangle.dashed"

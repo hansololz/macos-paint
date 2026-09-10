@@ -22,7 +22,7 @@ enum ToolCursors {
     static let glyphRect = NSRect(x: 14, y: 2, width: 16, height: 16)
 
     static func make(for tool: Tool) -> NSCursor {
-        let glyph = tintedGlyph(tool.symbol)
+        let glyph = tintedGlyph(tool.glyph(pointSize: 11, weight: .bold))
         let image = NSImage(size: imageSize, flipped: true) { _ in
             drawCrosshair()
             glyph.draw(in: glyphRect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -47,10 +47,7 @@ enum ToolCursors {
     }
 
     /// The SF Symbol drawn black with a one-point white halo.
-    private static func tintedGlyph(_ symbolName: String) -> NSImage {
-        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
-        let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
-            .withSymbolConfiguration(config) ?? NSImage(size: NSSize(width: 1, height: 1))
+    private static func tintedGlyph(_ symbol: NSImage) -> NSImage {
         let black = tinted(symbol, .black), white = tinted(symbol, .white)
         let size = glyphRect.size
         return NSImage(size: size, flipped: true) { _ in

@@ -110,8 +110,8 @@ struct ToolButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 3) {
-                Image(systemName: tool.symbol)
-                    .font(.system(size: 15, weight: .medium))
+                Image(nsImage: tool.glyph(pointSize: 15, weight: .medium))
+                    .renderingMode(.template)
                     .frame(height: 18)
                 Text(tool.name)
                     .font(.system(size: 9))
