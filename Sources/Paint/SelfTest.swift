@@ -123,7 +123,7 @@ enum SelfTest {
         drag(.right, from: (78, 80), to: (86, 80))
         check(px(80, 80) == blue && px(82, 80) == green && px(84, 80) == red && px(81, 80) == red,
               "right double eraser paints secondary over all but boundary and background")
-        check(Tool.allCases[6] == .doubleEraser && Tool.doubleEraser.number == 7, "double eraser is tool number 7")
+        check(Tool.allCases[5] == .doubleEraser && Tool.doubleEraser.number == 6, "double eraser is tool number 6")
         state.boundary = black; state.background = white; state.tool = .pencil; state.setSize(1, for: .pencil)
 
         // Fill.

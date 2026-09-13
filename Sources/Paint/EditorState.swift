@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case pencil, doubleFill, eraser, eyedropper, fill, line, doubleEraser, rectangle, select
+    case pencil, fill, eraser, eyedropper, doubleFill, doubleEraser, line, rectangle, select
 
     var id: String { rawValue }
 
