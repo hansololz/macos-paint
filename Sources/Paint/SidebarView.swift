@@ -15,6 +15,8 @@ struct SidebarView: View {
                             colorRow(label: "Secondary", color: state.secondary, hint: "right button")
                         }
                         Spacer(minLength: 0)
+                    }
+                    HStack(alignment: .top, spacing: 14) {
                         VStack(spacing: 3) {
                             BoundaryWellView(state: state)
                             Text("Boundary").font(.caption.weight(.medium))
@@ -23,10 +25,19 @@ struct SidebarView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .fixedSize()
+                        VStack(spacing: 3) {
+                            BackgroundWellView(state: state)
+                            Text("Background").font(.caption.weight(.medium))
+                            Text("option-click")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        .fixedSize()
+                        Spacer(minLength: 0)
                     }
                     PaletteView(state: state)
                         .frame(height: PaletteNSView.preferredSize.height)
-                    Text("Click a swatch for the primary color, right-click for the secondary, double-click for the boundary.")
+                    Text("Click a swatch for the primary color, right-click for the secondary, double-click for the boundary, Option-click for the background.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +167,7 @@ struct ColorWellsView: View {
     }
 }
 
-/// The boundary color well, shown to the right of the primary/secondary labels.
+/// The boundary color well, shown in the row below the primary/secondary wells.
 struct BoundaryWellView: View {
     @ObservedObject var state: EditorState
 
@@ -164,6 +175,17 @@ struct BoundaryWellView: View {
         ColorSwatch(color: state.boundary)
             .onTapGesture { state.openColorPanel(for: .boundary) }
             .help("Boundary color (double-click a palette swatch). Click to edit.")
+    }
+}
+
+/// The background color well, shown next to the boundary well.
+struct BackgroundWellView: View {
+    @ObservedObject var state: EditorState
+
+    var body: some View {
+        ColorSwatch(color: state.background)
+            .onTapGesture { state.openColorPanel(for: .background) }
+            .help("Background color (Option-click a palette swatch). Click to edit.")
     }
 }
 
@@ -256,6 +278,14 @@ final class PaletteNSView: NSView {
                     contrast.withAlphaComponent(0.9).setFill()
                     dot.fill()
                 }
+                if color == s.background {
+                    // Small hollow ring in the top-left corner marks the background color.
+                    let d: CGFloat = 4
+                    let ring = NSBezierPath(ovalIn: NSRect(x: r.minX + 2, y: r.minY + 2, width: d, height: d))
+                    ring.lineWidth = 1.2
+                    contrast.withAlphaComponent(0.9).setStroke()
+                    ring.stroke()
+                }
             }
         }
     }
@@ -271,7 +301,10 @@ final class PaletteNSView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         guard let state, let c = color(at: convert(event.locationInWindow, from: nil)) else { return }
-        if event.clickCount == 2 {
+        if event.modifierFlags.contains(.option) {
+            // Option-click picks the background color and leaves the primary alone.
+            state.background = c
+        } else if event.clickCount == 2 {
             // Double-click picks the boundary color and undoes the primary change of the first click.
             if let previous = primaryBeforeClick { state.primary = previous }
             state.boundary = c

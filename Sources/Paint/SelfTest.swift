@@ -256,16 +256,17 @@ enum SelfTest {
                 check(inside && glyphPixels > 20, "\(tool.name) cursor has hotspot inside image and a visible glyph")
             }
 
-            // Palette: single click sets primary, double-click sets boundary and keeps the primary.
+            // Palette: single click sets primary, double-click sets boundary and keeps the primary,
+            // Option-click sets background and keeps the primary.
             do {
                 let palette = PaletteNSView(frame: NSRect(origin: .zero, size: PaletteNSView.preferredSize))
                 palette.state = state
-                state.primary = black; state.boundary = black
-                func paletteEvent(index: Int, clickCount: Int) -> NSEvent {
+                state.primary = black; state.boundary = black; state.background = white
+                func paletteEvent(index: Int, clickCount: Int, modifiers: NSEvent.ModifierFlags = []) -> NSEvent {
                     let col = index % PaletteNSView.columns, row = index / PaletteNSView.columns
                     let c = PaletteNSView.cell, g = PaletteNSView.gap
                     let p = NSPoint(x: CGFloat(col) * (c + g) + c / 2, y: CGFloat(row) * (c + g) + c / 2)
-                    return NSEvent.mouseEvent(with: .leftMouseDown, location: palette.convert(p, to: nil), modifierFlags: [],
+                    return NSEvent.mouseEvent(with: .leftMouseDown, location: palette.convert(p, to: nil), modifierFlags: modifiers,
                                               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil,
                                               eventNumber: 0, clickCount: clickCount, pressure: 1)!
                 }
@@ -275,6 +276,12 @@ enum SelfTest {
                 palette.mouseDown(with: paletteEvent(index: 20, clickCount: 2))
                 check(state.boundary == EditorState.palette[20] && state.primary == EditorState.palette[13],
                       "palette double-click sets the boundary color and restores the primary")
+                palette.mouseDown(with: paletteEvent(index: 30, clickCount: 1, modifiers: .option))
+                check(state.background == EditorState.palette[30] && state.primary == EditorState.palette[13]
+                      && state.boundary == EditorState.palette[20],
+                      "palette option-click sets the background color and keeps the primary and boundary")
+                state.resetColors()
+                check(state.background == white, "reset restores the background color")
             }
 
             print(failures == 0 ? "ALL TESTS PASSED" : "\(failures) FAILURES")

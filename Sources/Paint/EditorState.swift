@@ -74,7 +74,7 @@ enum Tool: String, CaseIterable, Identifiable {
     }
 }
 
-enum ColorTarget { case primary, secondary, boundary }
+enum ColorTarget { case primary, secondary, boundary, background }
 
 /// Per-document editing state shared between the canvas, sidebar and status bar.
 final class EditorState: ObservableObject {
@@ -107,6 +107,8 @@ final class EditorState: ObservableObject {
     @Published var secondary: RGBA = .white
     /// Boundary color, chosen by double-clicking a palette swatch.
     @Published var boundary: RGBA = .black
+    /// Background color, chosen by Option-clicking a palette swatch.
+    @Published var background: RGBA = .white
     @Published var brushSize: Int = 1
     @Published var eraserSize: Int = 10
     @Published var zoom: CGFloat = 1
@@ -137,6 +139,7 @@ final class EditorState: ObservableObject {
         primary = .black
         secondary = .white
         boundary = .black
+        background = .white
     }
 
     func setColor(_ color: RGBA, for target: ColorTarget) {
@@ -144,6 +147,7 @@ final class EditorState: ObservableObject {
         case .primary: primary = color
         case .secondary: secondary = color
         case .boundary: boundary = color
+        case .background: background = color
         }
     }
 
@@ -152,6 +156,7 @@ final class EditorState: ObservableObject {
         case .primary: return primary
         case .secondary: return secondary
         case .boundary: return boundary
+        case .background: return background
         }
     }
 
@@ -175,7 +180,7 @@ final class StatusState: ObservableObject {
     @Published var imageHeight: Int = 0
 }
 
-/// Routes the system color panel to a primary/secondary/boundary slot of an EditorState.
+/// Routes the system color panel to a primary/secondary/boundary/background slot of an EditorState.
 final class ColorPanelBridge: NSObject {
     private weak var state: EditorState?
     private var target: ColorTarget = .primary
@@ -197,6 +202,7 @@ final class ColorPanelBridge: NSObject {
         case .primary: panel.title = "Primary Color"
         case .secondary: panel.title = "Secondary Color"
         case .boundary: panel.title = "Boundary Color"
+        case .background: panel.title = "Background Color"
         }
         panel.orderFront(nil)
     }
