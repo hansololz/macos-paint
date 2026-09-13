@@ -24,16 +24,17 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 | Picker    | I   | sets primary from pixel          | sets secondary from pixel                             |
 | Double Fill | B | fills every color up to the boundary color, primary | same with secondary                    |
 | Line      | L   | straight line, primary           | straight line, secondary                              |
+| Double Eraser | Z | paints the primary color over every color except the boundary and background colors | same with secondary |
 | Rect      | R   | rectangle outline, primary       | rectangle outline, secondary                          |
 | Select    | M   | drag to select, drag inside to move (source is filled with the secondary color) |
 
 * The cursor shows the active tool: a crosshair marks the exact pixel and the tool's icon sits above and to the right of it. With the Select tool the cursor becomes a hand over a selection, where dragging moves it instead of selecting.
-* Tools can also be picked by number: `1` Pencil, `2` Double Fill, `3` Eraser, `4` Picker, `5` Fill, `6` Line, `7` Rect, `8` Select (sidebar order).
+* Tools can also be picked by number: `1` Pencil, `2` Double Fill, `3` Eraser, `4` Picker, `5` Fill, `6` Line, `7` Double Eraser, `8` Rect, `9` Select (sidebar order).
 * Pencil has two toggles in the sidebar, "Don't draw over boundary color" and "Don't draw over background color". With a toggle on, pixels of that color are left untouched when the pencil passes over them. Both settings are remembered between launches.
 * Fill only replaces the connected area of one color. Double Fill paints over every color it can reach and stops only at pixels of the boundary color (or the canvas edge); clicking a boundary pixel does nothing.
 * `F` toggles full screen (press it again to leave).
 * `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.
-* `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the size of the current tool (pencil, line and rectangle 1–64 px, eraser 1–500 px); hold Shift for steps of 10. Each tool keeps its own size, and the sizes are remembered between launches.
+* `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the size of the current tool (pencil, line and rectangle 1–64 px, eraser and double eraser 1–500 px); hold Shift for steps of 10. Each tool keeps its own size, and the sizes are remembered between launches.
 * Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary, double-click for the boundary color (the primary is left as it was before the double-click), Option-click for the background color. "Color Picker…" or clicking a color well opens the system color panel.
 * The boundary and background colors are shown in their own wells below the primary/secondary wells. In the palette the boundary color is marked by a small dot in the swatch's bottom-right corner and the background color by a small ring in the top-left corner.
 

@@ -141,6 +141,8 @@ struct ToolButton: View {
                     .frame(height: 18)
                 Text(tool.name)
                     .font(.system(size: 9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44)

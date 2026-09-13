@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case pencil, doubleFill, eraser, eyedropper, fill, line, rectangle, select
+    case pencil, doubleFill, eraser, eyedropper, fill, line, doubleEraser, rectangle, select
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "Pencil"
         case .eraser: return "Eraser"
+        case .doubleEraser: return "Double Eraser"
         case .fill: return "Fill"
         case .eyedropper: return "Picker"
         case .doubleFill: return "Double Fill"
@@ -24,6 +25,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "pencil"
         case .eraser: return "eraser.fill"
+        case .doubleEraser: return "eraser.fill" // composed into two erasers by Tool.glyph
         case .fill: return "drop.fill"
         case .eyedropper: return "eyedropper"
         case .doubleFill: return "drop.fill" // composed into two droplets by Tool.glyph
@@ -37,6 +39,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "P"
         case .eraser: return "X"
+        case .doubleEraser: return "Z"
         case .fill: return "G"
         case .eyedropper: return "I"
         case .doubleFill: return "B"
@@ -50,6 +53,7 @@ enum Tool: String, CaseIterable, Identifiable {
         switch self {
         case .pencil: return "Hard-edged square pencil, 1 px by default. Left button paints the primary color, right button the secondary. The toggles below keep it from painting over the boundary or background color."
         case .eraser: return "Left button paints over with the secondary color. Right button replaces only pixels of the primary color with the secondary color."
+        case .doubleEraser: return "Replaces every pixel it passes over, except those of the boundary or background color. Left button paints the primary color, right button the secondary."
         case .fill: return "Fills the connected area of identical color. Left button uses the primary color, right button the secondary."
         case .eyedropper: return "Picks the color under the cursor, then returns to the previous tool. Left button sets the primary color, right button the secondary."
         case .doubleFill: return "Fills every connected pixel, whatever its color, until the boundary color is reached. Left button uses the primary color, right button the secondary. Double-click a swatch to set the boundary color."
@@ -61,15 +65,17 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var usesSize: Bool {
         switch self {
-        case .pencil, .eraser, .line, .rectangle: return true
+        case .pencil, .eraser, .doubleEraser, .line, .rectangle: return true
         default: return false
         }
     }
 
     /// Size the tool starts with before the user changes it.
-    var defaultSize: Int { self == .eraser ? 10 : 1 }
+    private var isEraser: Bool { self == .eraser || self == .doubleEraser }
 
-    var maxSize: Int { self == .eraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
+    var defaultSize: Int { isEraser ? 10 : 1 }
+
+    var maxSize: Int { isEraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
 
     /// Label shown under the size slider.
     var sizeLabel: String {

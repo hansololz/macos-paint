@@ -249,7 +249,7 @@ final class CanvasView: NSView {
     private func drawHoverOutline() {
         guard let h = hoverPixel else { return }
         switch state.tool {
-        case .pencil, .eraser, .line, .rectangle, .fill, .doubleFill, .eyedropper: break
+        case .pencil, .eraser, .doubleEraser, .line, .rectangle, .fill, .doubleFill, .eyedropper: break
         default: return
         }
         if case .selecting = drag { return }
@@ -356,7 +356,7 @@ final class CanvasView: NSView {
         if hoverPixel != nil { desiredCursor.set() }
 
         switch state.tool {
-        case .pencil, .eraser:
+        case .pencil, .eraser, .doubleEraser:
             let p = clampedNear(raw)
             strokeBefore = document.image
             applyStamp(at: p, button: button)
@@ -473,6 +473,7 @@ final class CanvasView: NSView {
         switch state.tool {
         case .pencil: return "Pencil"
         case .eraser: return "Erase"
+        case .doubleEraser: return "Double Erase"
         default: return "Draw"
         }
     }
@@ -491,6 +492,11 @@ final class CanvasView: NSView {
             } else {
                 mutate { $0.stampReplacing(at: p, size: s, from: primary, to: secondary) }
             }
+        case .doubleEraser:
+            // Paints over everything except the boundary and background colors.
+            let c = color(for: button), s = state.size(for: .doubleEraser)
+            let protected = [state.boundary, state.background]
+            mutate { $0.stamp(at: p, size: s, color: c, protecting: protected) }
         default:
             break
         }

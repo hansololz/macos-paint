@@ -110,6 +110,22 @@ enum SelfTest {
         drag(.left, from: (58, 60), to: (63, 60))
         check(px(60, 60) == red && px(61, 60) == red && px(58, 58) == red, "left eraser paints secondary color")
 
+        // Double eraser: paints over every color except the boundary and background colors.
+        state.tool = .pencil; state.setSize(1, for: .pencil)
+        state.primary = blue; click(.left, 80, 80)          // boundary-colored pixel
+        state.primary = green; click(.left, 82, 80)         // background-colored pixel
+        state.primary = black; click(.left, 84, 80)         // ordinary pixel
+        state.boundary = blue; state.background = green; state.secondary = red
+        state.tool = .doubleEraser; state.setSize(5, for: .doubleEraser)
+        drag(.left, from: (78, 80), to: (86, 80))
+        check(px(80, 80) == blue && px(82, 80) == green && px(84, 80) == black && px(81, 80) == black && px(85, 82) == black,
+              "left double eraser paints primary over all but boundary and background")
+        drag(.right, from: (78, 80), to: (86, 80))
+        check(px(80, 80) == blue && px(82, 80) == green && px(84, 80) == red && px(81, 80) == red,
+              "right double eraser paints secondary over all but boundary and background")
+        check(Tool.allCases[6] == .doubleEraser && Tool.doubleEraser.number == 7, "double eraser is tool number 7")
+        state.boundary = black; state.background = white; state.tool = .pencil; state.setSize(1, for: .pencil)
+
         // Fill.
         state.tool = .fill; state.primary = green
         click(.left, 400, 400)
@@ -204,13 +220,15 @@ enum SelfTest {
             check(px(500, 500) == black, "pencil before undo")
             afterEventCycle {
                 check(doc.undoManager?.groupingLevel == 0, "undo group closed after event cycle")
-                let sent = NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+                // Target the test document's window: at launch the app may have opened another
+                // untitled document, and whichever window is key would otherwise receive the action.
+                let sent = NSApp.sendAction(Selector(("undo:")), to: canvas.window, from: nil)
                 print("sendAction undo: \(sent) keyWindow=\(NSApp.keyWindow != nil) undoName=\(doc.undoManager?.undoActionName ?? "nil")")
                 if !sent { doc.undoManager?.undo() }
                 afterEventCycle {
                     print("after undo px500=\(px(500, 500)) diff=\(zip(doc.image.data, before).filter { $0 != $1 }.count) canRedo=\(doc.undoManager?.canRedo ?? false)")
                     check(doc.image.data == before, "undo restores previous pixels")
-                    if !NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) { doc.undoManager?.redo() }
+                    if !NSApp.sendAction(Selector(("redo:")), to: canvas.window, from: nil) { doc.undoManager?.redo() }
                     afterEventCycle {
                         check(px(500, 500) == black, "redo re-applies stroke")
                         finish()
