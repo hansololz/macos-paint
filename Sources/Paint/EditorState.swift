@@ -66,6 +66,20 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Size the tool starts with before the user changes it.
+    var defaultSize: Int { self == .eraser ? 10 : 1 }
+
+    var maxSize: Int { self == .eraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
+
+    /// Label shown under the size slider.
+    var sizeLabel: String {
+        switch self {
+        case .line: return "Line thickness"
+        case .rectangle: return "Rectangle outline thickness"
+        default: return "\(name) size"
+        }
+    }
+
     /// 1-based position in the tool list; typing the digit selects the tool.
     var number: Int { (Tool.allCases.firstIndex(of: self) ?? 0) + 1 }
 
@@ -109,24 +123,44 @@ final class EditorState: ObservableObject {
     @Published var boundary: RGBA = .black
     /// Background color, chosen by Option-clicking a palette swatch.
     @Published var background: RGBA = .white
-    @Published var brushSize: Int = 1
-    @Published var eraserSize: Int = 10
+    /// Every size-using tool keeps its own size. Persisted to `defaults` when set.
+    @Published private(set) var toolSizes: [Tool: Int] {
+        didSet { defaults?.toolSizes = toolSizes }
+    }
     @Published var zoom: CGFloat = 1
     @Published var showGrid: Bool = true
 
+    private let defaults: UserDefaults?
     private lazy var colorPanelBridge = ColorPanelBridge(state: self)
 
     static let maxPencilSize = 64
     static let maxEraserSize = 500
 
-    var maxSize: Int { tool == .eraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
-
-    var currentSize: Int {
-        get { tool == .eraser ? eraserSize : brushSize }
-        set {
-            let v = max(1, min(maxSize, newValue))
-            if tool == .eraser { eraserSize = v } else { brushSize = v }
+    /// `defaults` stores the tool sizes between launches; pass nil to keep them in memory only.
+    /// The self-test runs against the standard defaults, so it never persists.
+    init(defaults: UserDefaults? = ProcessInfo.processInfo.environment["PAINT_SELFTEST"] == nil ? .standard : nil) {
+        self.defaults = defaults
+        var sizes: [Tool: Int] = [:]
+        let saved = defaults?.toolSizes ?? [:]
+        for tool in Tool.allCases where tool.usesSize {
+            sizes[tool] = max(1, min(tool.maxSize, saved[tool] ?? tool.defaultSize))
         }
+        toolSizes = sizes
+    }
+
+    var maxSize: Int { tool.maxSize }
+
+    func size(for tool: Tool) -> Int { toolSizes[tool] ?? tool.defaultSize }
+
+    func setSize(_ size: Int, for tool: Tool) {
+        guard tool.usesSize else { return }
+        toolSizes[tool] = max(1, min(tool.maxSize, size))
+    }
+
+    /// Size of the current tool.
+    var currentSize: Int {
+        get { size(for: tool) }
+        set { setSize(newValue, for: tool) }
     }
 
     func swapColors() {

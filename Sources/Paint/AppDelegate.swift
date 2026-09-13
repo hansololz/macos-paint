@@ -7,6 +7,24 @@ extension UserDefaults {
         set { set(newValue, forKey: UserDefaults.scrollWheelZoomsKey) }
     }
 
+    /// Per-tool sizes, keyed by the tool's raw value. Tools missing from the dictionary
+    /// (or unknown ones) fall back to their default size.
+    static let toolSizesKey = "toolSizes"
+    var toolSizes: [Tool: Int] {
+        get {
+            var result: [Tool: Int] = [:]
+            for (key, value) in dictionary(forKey: UserDefaults.toolSizesKey) ?? [:] {
+                if let tool = Tool(rawValue: key), let size = value as? Int { result[tool] = size }
+            }
+            return result
+        }
+        set {
+            var dict: [String: Int] = [:]
+            for (tool, size) in newValue { dict[tool.rawValue] = size }
+            set(dict, forKey: UserDefaults.toolSizesKey)
+        }
+    }
+
     /// File URL of the image the user most recently worked on, or nil when the
     /// front document was untitled/unsaved (in which case nothing is restored at launch).
     static let lastOpenedImageKey = "lastOpenedImage"

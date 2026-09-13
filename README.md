@@ -32,7 +32,7 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 * Fill only replaces the connected area of one color. Double Fill paints over every color it can reach and stops only at pixels of the boundary color (or the canvas edge); clicking a boundary pixel does nothing.
 * `F` toggles full screen (press it again to leave).
 * `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.
-* `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the pencil (1–64 px) or eraser (1–500 px) size; hold Shift for steps of 10.
+* `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the size of the current tool (pencil, line and rectangle 1–64 px, eraser 1–500 px); hold Shift for steps of 10. Each tool keeps its own size, and the sizes are remembered between launches.
 * Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary, double-click for the boundary color (the primary is left as it was before the double-click), Option-click for the background color. "Color Picker…" or clicking a color well opens the system color panel.
 * The boundary and background colors are shown in their own wells below the primary/secondary wells. In the palette the boundary color is marked by a small dot in the swatch's bottom-right corner and the background color by a small ring in the top-left corner.
 

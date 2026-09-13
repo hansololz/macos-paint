@@ -65,17 +65,17 @@ enum SelfTest {
         check(px(25, 24) == white, "pencil line does not smear neighbours")
 
         // Pencil with size: hard square, no blending.
-        state.brushSize = 4
+        state.setSize(4, for: .pencil)
         click(.left, 50, 50)
         check(px(48, 48) == black && px(51, 51) == black && px(47, 47) == white && px(52, 52) == white, "pencil 4px square stamp")
-        state.brushSize = 1
+        state.setSize(1, for: .pencil)
 
         // Eraser: left paints secondary; right replaces only primary with secondary.
         state.tool = .pencil; state.primary = blue
         click(.left, 60, 60)             // blue pixel
         state.primary = black
         click(.left, 61, 60)             // black pixel
-        state.tool = .eraser; state.eraserSize = 6
+        state.tool = .eraser; state.setSize(6, for: .eraser)
         drag(.right, from: (58, 60), to: (63, 60))
         check(px(61, 60) == red && px(60, 60) == blue, "right eraser replaces only primary color")
         drag(.left, from: (58, 60), to: (63, 60))
@@ -89,7 +89,7 @@ enum SelfTest {
         check(px(401, 401) == red, "right fill uses secondary")
 
         // Double fill: crosses any color, stops only at the boundary color. Canvas is red here.
-        state.tool = .rectangle; state.primary = blue; state.brushSize = 1
+        state.tool = .rectangle; state.primary = blue; state.setSize(1, for: .rectangle)
         drag(.left, from: (500, 100), to: (540, 130))      // blue box on red
         state.tool = .pencil; state.primary = black
         click(.left, 520, 115)                              // stray black pixel inside the box
@@ -116,7 +116,7 @@ enum SelfTest {
         check(state.tool == .eyedropper, "eyedropper stays active when clicking outside the image")
 
         // Line and rectangle (1px with size 1).
-        state.brushSize = 1
+        state.setSize(1, for: .line); state.setSize(1, for: .rectangle)
         state.tool = .line
         drag(.left, from: (100, 100), to: (120, 110))
         check(px(100, 100) == black && px(120, 110) == black && px(110, 105) == black, "line tool endpoints and midpoint")
@@ -254,6 +254,33 @@ enum SelfTest {
                     }
                 }
                 check(inside && glyphPixels > 20, "\(tool.name) cursor has hotspot inside image and a visible glyph")
+            }
+
+            // Tool sizes: each tool keeps its own, clamped to its range, and they survive a relaunch
+            // through UserDefaults.
+            do {
+                state.tool = .pencil; state.currentSize = 7
+                state.tool = .line
+                check(state.currentSize == 1 && state.size(for: .pencil) == 7, "changing the pencil size leaves the line size alone")
+                state.currentSize = 3
+                state.tool = .eraser; state.currentSize = 9999
+                check(state.currentSize == EditorState.maxEraserSize && state.size(for: .line) == 3 && state.size(for: .pencil) == 7,
+                      "each tool has its own size and sizes clamp to the tool's maximum")
+                state.tool = .fill
+                check(state.currentSize == 1, "tools without a size report 1")
+
+                let suiteName = "PaintSelfTest.\(ProcessInfo.processInfo.processIdentifier)"
+                let suite = UserDefaults(suiteName: suiteName)!
+                suite.removePersistentDomain(forName: suiteName)
+                let first = EditorState(defaults: suite)
+                check(first.size(for: .pencil) == 1 && first.size(for: .eraser) == 10, "fresh state uses the default sizes")
+                first.setSize(12, for: .pencil); first.setSize(40, for: .eraser); first.setSize(5, for: .rectangle)
+                let second = EditorState(defaults: suite)
+                check(second.size(for: .pencil) == 12 && second.size(for: .eraser) == 40 && second.size(for: .rectangle) == 5
+                      && second.size(for: .line) == 1, "tool sizes are restored from defaults")
+                suite.removePersistentDomain(forName: suiteName)
+                state.tool = .pencil; state.currentSize = 1
+                state.setSize(1, for: .line); state.setSize(1, for: .rectangle); state.setSize(10, for: .eraser)
             }
 
             // Palette: single click sets primary, double-click sets boundary and keeps the primary,

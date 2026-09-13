@@ -94,7 +94,7 @@ final class CanvasView: NSView {
         state.$showGrid
             .sink { [weak self] _ in self?.needsDisplay = true }
             .store(in: &cancellables)
-        Publishers.Merge(state.$brushSize, state.$eraserSize)
+        state.$toolSizes
             .sink { [weak self] _ in self?.needsDisplay = true }
             .store(in: &cancellables)
     }
@@ -141,13 +141,7 @@ final class CanvasView: NSView {
         button == .left ? state.primary : state.secondary
     }
 
-    private var toolSize: Int {
-        switch state.tool {
-        case .eraser: return state.eraserSize
-        case .pencil, .line, .rectangle: return state.brushSize
-        default: return 1
-        }
-    }
+    private var toolSize: Int { state.tool.usesSize ? state.currentSize : 1 }
 
     // MARK: - Coordinates
 
@@ -486,10 +480,10 @@ final class CanvasView: NSView {
     private func applyStamp(at p: PixelPoint, button: MouseButton) {
         switch state.tool {
         case .pencil:
-            let c = color(for: button), s = state.brushSize
+            let c = color(for: button), s = state.size(for: .pencil)
             mutate { $0.stamp(at: p, size: s, color: c) }
         case .eraser:
-            let s = state.eraserSize
+            let s = state.size(for: .eraser)
             let primary = state.primary, secondary = state.secondary
             if button == .left {
                 mutate { $0.stamp(at: p, size: s, color: secondary) }

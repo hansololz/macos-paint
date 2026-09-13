@@ -78,7 +78,7 @@ struct SidebarView: View {
                                 .font(.callout.monospacedDigit())
                                 .frame(width: 44, alignment: .trailing)
                         }
-                        Text(state.tool == .eraser ? "Eraser size" : "Pencil, line and rectangle thickness")
+                        Text(state.tool.sizeLabel)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
