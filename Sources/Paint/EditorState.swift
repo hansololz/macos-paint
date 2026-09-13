@@ -75,6 +75,9 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var defaultSize: Int { isEraser ? 10 : 1 }
 
+    /// The three size presets a tool starts with; the first is the tool's default size.
+    var defaultSizePresets: [Int] { isEraser ? [10, 25, 50] : [1, 4, 16] }
+
     var maxSize: Int { isEraser ? EditorState.maxEraserSize : EditorState.maxPencilSize }
 
     /// Label shown under the size slider.
@@ -95,6 +98,22 @@ enum Tool: String, CaseIterable, Identifiable {
 }
 
 enum ColorTarget: String, CaseIterable { case primary, secondary, boundary, background }
+
+/// The three size presets of one tool plus which of them is in use. The presets are
+/// edited with the sidebar sliders and cycled with the ` key.
+struct ToolSizePresets: Equatable {
+    static let count = 3
+
+    /// Exactly `count` sizes, each already clamped to the tool's range.
+    var sizes: [Int]
+    /// Index into `sizes` of the preset currently drawn with.
+    var active: Int
+
+    var current: Int {
+        get { sizes[active] }
+        set { sizes[active] = newValue }
+    }
+}
 
 /// Per-document editing state shared between the canvas, sidebar and status bar.
 final class EditorState: ObservableObject {
@@ -130,9 +149,10 @@ final class EditorState: ObservableObject {
     @Published var boundary: RGBA { didSet { saveColors() } }
     /// Background color, chosen by Option-clicking a palette swatch.
     @Published var background: RGBA { didSet { saveColors() } }
-    /// Every size-using tool keeps its own size. Persisted to `defaults` when set.
-    @Published private(set) var toolSizes: [Tool: Int] {
-        didSet { defaults?.toolSizes = toolSizes }
+    /// Every size-using tool keeps its own three size presets and active preset.
+    /// Persisted to `defaults` when set.
+    @Published private(set) var toolSizes: [Tool: ToolSizePresets] {
+        didSet { defaults?.toolSizePresets = toolSizes }
     }
     /// When set, the pencil leaves pixels of the boundary color untouched.
     @Published var pencilProtectsBoundary: Bool {
@@ -155,10 +175,20 @@ final class EditorState: ObservableObject {
     /// The self-test runs against the standard defaults, so it never persists.
     init(defaults: UserDefaults? = ProcessInfo.processInfo.environment["PAINT_SELFTEST"] == nil ? .standard : nil) {
         self.defaults = defaults
-        var sizes: [Tool: Int] = [:]
-        let saved = defaults?.toolSizes ?? [:]
+        var sizes: [Tool: ToolSizePresets] = [:]
+        let saved = defaults?.toolSizePresets ?? [:]
+        // Sizes saved by versions with a single size per tool become the first preset.
+        let legacy = defaults?.toolSizes ?? [:]
         for tool in Tool.allCases where tool.usesSize {
-            sizes[tool] = max(1, min(tool.maxSize, saved[tool] ?? tool.defaultSize))
+            var presets = tool.defaultSizePresets
+            if let s = saved[tool] {
+                for i in presets.indices where i < s.sizes.count { presets[i] = s.sizes[i] }
+            } else if let single = legacy[tool] {
+                presets[0] = single
+            }
+            let active = saved[tool]?.active ?? 0
+            sizes[tool] = ToolSizePresets(sizes: presets.map { max(1, min(tool.maxSize, $0)) },
+                                          active: max(0, min(ToolSizePresets.count - 1, active)))
         }
         toolSizes = sizes
         pencilProtectsBoundary = defaults?.pencilProtectsBoundary ?? false
@@ -184,11 +214,40 @@ final class EditorState: ObservableObject {
 
     var maxSize: Int { tool.maxSize }
 
-    func size(for tool: Tool) -> Int { toolSizes[tool] ?? tool.defaultSize }
+    /// Size of the tool's active preset.
+    func size(for tool: Tool) -> Int { toolSizes[tool]?.current ?? tool.defaultSize }
 
+    /// Sets the size of the tool's active preset.
     func setSize(_ size: Int, for tool: Tool) {
+        setSize(size, for: tool, slot: activeSizeSlot(for: tool))
+    }
+
+    /// Size of one of the tool's presets (`slot` is 0-based).
+    func size(for tool: Tool, slot: Int) -> Int {
+        guard let p = toolSizes[tool], p.sizes.indices.contains(slot) else { return tool.defaultSize }
+        return p.sizes[slot]
+    }
+
+    func setSize(_ size: Int, for tool: Tool, slot: Int) {
+        guard tool.usesSize, var p = toolSizes[tool], p.sizes.indices.contains(slot) else { return }
+        p.sizes[slot] = max(1, min(tool.maxSize, size))
+        toolSizes[tool] = p
+    }
+
+    /// Which of the tool's presets is in use (0-based).
+    func activeSizeSlot(for tool: Tool) -> Int { toolSizes[tool]?.active ?? 0 }
+
+    func setActiveSizeSlot(_ slot: Int, for tool: Tool) {
+        guard tool.usesSize, var p = toolSizes[tool], p.sizes.indices.contains(slot) else { return }
+        p.active = slot
+        toolSizes[tool] = p
+    }
+
+    /// Steps the current tool to its next (or, with `forward` false, previous) size preset, wrapping around.
+    func cycleSizeSlot(forward: Bool = true) {
         guard tool.usesSize else { return }
-        toolSizes[tool] = max(1, min(tool.maxSize, size))
+        let n = ToolSizePresets.count
+        setActiveSizeSlot((activeSizeSlot(for: tool) + (forward ? 1 : n - 1)) % n, for: tool)
     }
 
     /// Size of the current tool.

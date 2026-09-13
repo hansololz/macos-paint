@@ -316,12 +316,35 @@ enum SelfTest {
                 state.tool = .fill
                 check(state.currentSize == 1, "tools without a size report 1")
 
+                // Three presets per tool; ` cycles them, Q/E etc. edit the active one only.
+                state.tool = .pencil
+                check(state.activeSizeSlot(for: .pencil) == 0 && state.size(for: .pencil, slot: 1) == 4 && state.size(for: .pencil, slot: 2) == 16,
+                      "pencil starts on preset 1 with default presets 2 and 3")
+                state.setSize(20, for: .pencil, slot: 2)
+                check(state.currentSize == 7 && state.size(for: .pencil, slot: 2) == 20, "setting another preset leaves the active size alone")
+                state.cycleSizeSlot()
+                check(state.activeSizeSlot(for: .pencil) == 1 && state.currentSize == 4, "` moves to preset 2")
+                state.currentSize = 9
+                state.cycleSizeSlot(); state.cycleSizeSlot()
+                check(state.activeSizeSlot(for: .pencil) == 0 && state.currentSize == 7 && state.size(for: .pencil, slot: 1) == 9,
+                      "` wraps around and each preset keeps its own size")
+                state.cycleSizeSlot(forward: false)
+                check(state.activeSizeSlot(for: .pencil) == 2 && state.currentSize == 20, "Shift-` moves backwards")
+                state.setActiveSizeSlot(0, for: .pencil)
+                state.tool = .eraser
+                check(state.activeSizeSlot(for: .eraser) == 0, "presets are chosen per tool")
+                state.tool = .fill
+                let before = state.toolSizes
+                state.cycleSizeSlot()
+                check(state.toolSizes == before, "` does nothing for tools without a size")
+
                 let suiteName = "PaintSelfTest.\(ProcessInfo.processInfo.processIdentifier)"
                 let suite = UserDefaults(suiteName: suiteName)!
                 suite.removePersistentDomain(forName: suiteName)
                 let first = EditorState(defaults: suite)
                 check(first.size(for: .pencil) == 1 && first.size(for: .eraser) == 10, "fresh state uses the default sizes")
                 first.setSize(12, for: .pencil); first.setSize(40, for: .eraser); first.setSize(5, for: .rectangle)
+                first.setSize(33, for: .line, slot: 2); first.setActiveSizeSlot(2, for: .line)
                 first.pencilProtectsBoundary = true; first.pencilProtectsBackground = true
                 check(first.primary == .black && first.secondary == .white && first.boundary == .black && first.background == .white,
                       "fresh state uses the default colors")
@@ -332,12 +355,20 @@ enum SelfTest {
                       && second.boundary == RGBA(hex: 0xABCDEF) && second.background == RGBA(hex: 0x00FF00),
                       "colors are restored from defaults")
                 check(second.size(for: .pencil) == 12 && second.size(for: .eraser) == 40 && second.size(for: .rectangle) == 5
-                      && second.size(for: .line) == 1, "tool sizes are restored from defaults")
+                      && second.size(for: .line, slot: 0) == 1, "tool sizes are restored from defaults")
+                check(second.activeSizeSlot(for: .line) == 2 && second.size(for: .line) == 33 && second.size(for: .rectangle, slot: 1) == 4,
+                      "size presets and the active preset are restored from defaults")
+                suite.removePersistentDomain(forName: suiteName)
+                suite.set(["pencil": 21], forKey: UserDefaults.toolSizesKey)
+                let migrated = EditorState(defaults: suite)
+                check(migrated.size(for: .pencil) == 21 && migrated.size(for: .pencil, slot: 1) == 4,
+                      "a single size saved by an older version becomes preset 1")
                 check(second.pencilProtectsBoundary && second.pencilProtectsBackground && !state.pencilProtectsBoundary,
                       "pencil protection toggles are restored from defaults")
                 suite.removePersistentDomain(forName: suiteName)
                 state.tool = .pencil; state.currentSize = 1
                 state.setSize(1, for: .line); state.setSize(1, for: .rectangle); state.setSize(10, for: .eraser)
+                for tool in Tool.allCases where tool.usesSize { state.setActiveSizeSlot(0, for: tool) }
             }
 
             // Palette: single click sets primary, double-click sets boundary and keeps the primary,

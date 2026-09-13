@@ -759,6 +759,9 @@ final class CanvasView: NSView {
             // Q / E (or [ / ]) shrink / grow the tool size; Shift steps by 10.
             case "q", "[": state.currentSize -= step; return
             case "e", "]": state.currentSize += step; return
+            // ` switches to the tool's next size preset, Shift-` (~) to the previous one.
+            case "`": state.cycleSizeSlot(); return
+            case "~": state.cycleSizeSlot(forward: false); return
             default: break
             }
         }

@@ -72,15 +72,13 @@ struct SidebarView: View {
 
                 if state.tool.usesSize {
                     section("Size") {
-                        HStack(spacing: 8) {
-                            Slider(value: sizeBinding, in: 1...Double(state.maxSize), step: 1)
-                            Text("\(state.currentSize) px")
-                                .font(.callout.monospacedDigit())
-                                .frame(width: 44, alignment: .trailing)
+                        ForEach(0..<ToolSizePresets.count, id: \.self) { slot in
+                            sizeRow(slot: slot)
                         }
-                        Text(state.tool.sizeLabel)
+                        Text("\(state.tool.sizeLabel). Press ` to switch to the next size, or click a number.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
@@ -103,8 +101,39 @@ struct SidebarView: View {
         }
     }
 
-    private var sizeBinding: Binding<Double> {
-        Binding(get: { Double(state.currentSize) }, set: { state.currentSize = Int($0.rounded()) })
+    /// One size preset: a number button that makes it the active preset, its slider and the value.
+    /// Dragging a slider also activates that preset, so what you just set is what you draw with.
+    private func sizeRow(slot: Int) -> some View {
+        let active = state.activeSizeSlot(for: state.tool) == slot
+        return HStack(spacing: 8) {
+            Button {
+                state.setActiveSizeSlot(slot, for: state.tool)
+            } label: {
+                Text("\(slot + 1)")
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(active ? Color.accentColor : Color.primary.opacity(0.07)))
+                    .foregroundStyle(active ? Color.white : Color.primary)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(active ? "Size \(slot + 1) is in use" : "Use size \(slot + 1)")
+            Slider(value: sizeBinding(slot: slot), in: 1...Double(state.maxSize), step: 1)
+            Text("\(state.size(for: state.tool, slot: slot)) px")
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(active ? Color.primary : Color.secondary)
+                .frame(width: 44, alignment: .trailing)
+        }
+    }
+
+    private func sizeBinding(slot: Int) -> Binding<Double> {
+        Binding(
+            get: { Double(state.size(for: state.tool, slot: slot)) },
+            set: {
+                state.setSize(Int($0.rounded()), for: state.tool, slot: slot)
+                state.setActiveSizeSlot(slot, for: state.tool)
+            }
+        )
     }
 
     @ViewBuilder

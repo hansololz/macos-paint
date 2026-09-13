@@ -7,21 +7,34 @@ extension UserDefaults {
         set { set(newValue, forKey: UserDefaults.scrollWheelZoomsKey) }
     }
 
-    /// Per-tool sizes, keyed by the tool's raw value. Tools missing from the dictionary
-    /// (or unknown ones) fall back to their default size.
+    /// Single per-tool sizes written by earlier versions, keyed by the tool's raw value.
+    /// Read only, to seed the first size preset of `toolSizePresets`.
     static let toolSizesKey = "toolSizes"
     var toolSizes: [Tool: Int] {
+        var result: [Tool: Int] = [:]
+        for (key, value) in dictionary(forKey: UserDefaults.toolSizesKey) ?? [:] {
+            if let tool = Tool(rawValue: key), let size = value as? Int { result[tool] = size }
+        }
+        return result
+    }
+
+    /// Per-tool size presets, keyed by the tool's raw value: `["sizes": [Int], "active": Int]`.
+    /// Tools missing from the dictionary (or unknown ones) fall back to their defaults.
+    static let toolSizePresetsKey = "toolSizePresets"
+    var toolSizePresets: [Tool: ToolSizePresets] {
         get {
-            var result: [Tool: Int] = [:]
-            for (key, value) in dictionary(forKey: UserDefaults.toolSizesKey) ?? [:] {
-                if let tool = Tool(rawValue: key), let size = value as? Int { result[tool] = size }
+            var result: [Tool: ToolSizePresets] = [:]
+            for (key, value) in dictionary(forKey: UserDefaults.toolSizePresetsKey) ?? [:] {
+                guard let tool = Tool(rawValue: key), let entry = value as? [String: Any],
+                      let sizes = entry["sizes"] as? [Int], !sizes.isEmpty else { continue }
+                result[tool] = ToolSizePresets(sizes: sizes, active: entry["active"] as? Int ?? 0)
             }
             return result
         }
         set {
-            var dict: [String: Int] = [:]
-            for (tool, size) in newValue { dict[tool.rawValue] = size }
-            set(dict, forKey: UserDefaults.toolSizesKey)
+            var dict: [String: [String: Any]] = [:]
+            for (tool, presets) in newValue { dict[tool.rawValue] = ["sizes": presets.sizes, "active": presets.active] }
+            set(dict, forKey: UserDefaults.toolSizePresetsKey)
         }
     }
 
