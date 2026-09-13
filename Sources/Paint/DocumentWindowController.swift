@@ -117,13 +117,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
     }
 
     override func showWindow(_ sender: Any?) {
+        // Lay the window out and pick the fit-to-display zoom *before* it goes on screen, so the
+        // first frame the user sees is already at the right zoom (no visible jump afterwards).
+        window?.layoutIfNeeded()
+        editor.zoomToFitIfNeeded()
         super.showWindow(sender)
         window?.makeFirstResponder(canvas)
         // A newly shown document window is the front one even if the app is not active yet.
         paintDocument.rememberAsLastOpened()
-        DispatchQueue.main.async { [weak self] in
-            self?.editor.zoomToFitIfNeeded()
-        }
     }
 
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
@@ -172,7 +173,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSTo
         canvas.deselect()
         do {
             try paintDocument.load(from: url)
-            DispatchQueue.main.async { [weak self] in self?.editor.zoomToFitIfNeeded() }
+            editor.zoomToFitIfNeeded()
         } catch {
             if let window { presentError(error, modalFor: window, delegate: nil, didPresent: nil, contextInfo: nil) }
             else { presentError(error) }

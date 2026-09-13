@@ -290,7 +290,9 @@ final class EditorAreaView: NSView {
         if let keep {
             scroll(canvasPoint: keep, toViewportOffset: mid)
         } else if size.width > 0, size.height > 0 {
-            centerCanvas()
+            // First time the viewport has a size (during the window's initial layout, before it is
+            // drawn): pick the fit-to-display zoom right away so the first frame is already correct.
+            zoomToFitIfNeeded()
         }
         rulersNeedDisplay()
     }
