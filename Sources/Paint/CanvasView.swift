@@ -481,7 +481,8 @@ final class CanvasView: NSView {
         switch state.tool {
         case .pencil:
             let c = color(for: button), s = state.size(for: .pencil)
-            mutate { $0.stamp(at: p, size: s, color: c) }
+            let protected = state.pencilProtectedColors
+            mutate { $0.stamp(at: p, size: s, color: c, protecting: protected) }
         case .eraser:
             let s = state.size(for: .eraser)
             let primary = state.primary, secondary = state.secondary

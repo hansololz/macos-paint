@@ -70,6 +70,35 @@ enum SelfTest {
         check(px(48, 48) == black && px(51, 51) == black && px(47, 47) == white && px(52, 52) == white, "pencil 4px square stamp")
         state.setSize(1, for: .pencil)
 
+        // Pencil protection toggles: boundary / background pixels survive a pencil pass.
+        state.tool = .pencil; state.primary = blue
+        click(.left, 70, 70)                                // blue pixel (boundary color)
+        state.primary = green
+        click(.left, 72, 70)                                // green pixel (background color)
+        state.primary = black; state.boundary = blue; state.background = green
+        state.setSize(5, for: .pencil)
+        state.pencilProtectsBoundary = true; state.pencilProtectsBackground = false
+        drag(.left, from: (68, 70), to: (74, 70))
+        check(px(70, 70) == blue && px(72, 70) == black && px(69, 70) == black && px(71, 72) == black,
+              "pencil skips boundary pixels when that toggle is on")
+        click(.left, 70, 70); click(.left, 72, 70)          // put both markers back
+        state.primary = blue; state.pencilProtectsBoundary = false; state.setSize(1, for: .pencil); click(.left, 70, 70)
+        state.primary = green; click(.left, 72, 70)
+        state.primary = black; state.setSize(5, for: .pencil)
+        state.pencilProtectsBoundary = false; state.pencilProtectsBackground = true
+        drag(.left, from: (68, 70), to: (74, 70))
+        check(px(72, 70) == green && px(70, 70) == black, "pencil skips background pixels when that toggle is on")
+        state.primary = blue; state.setSize(1, for: .pencil); click(.left, 70, 70)
+        state.primary = green; click(.left, 72, 70)
+        state.primary = black; state.setSize(5, for: .pencil)
+        state.pencilProtectsBoundary = true; state.pencilProtectsBackground = true
+        drag(.left, from: (68, 70), to: (74, 70))
+        check(px(70, 70) == blue && px(72, 70) == green && px(71, 70) == black, "both pencil toggles protect both colors")
+        state.pencilProtectsBoundary = false; state.pencilProtectsBackground = false
+        drag(.left, from: (68, 70), to: (74, 70))
+        check(px(70, 70) == black && px(72, 70) == black, "pencil paints over everything with the toggles off")
+        state.setSize(1, for: .pencil); state.boundary = black; state.background = white
+
         // Eraser: left paints secondary; right replaces only primary with secondary.
         state.tool = .pencil; state.primary = blue
         click(.left, 60, 60)             // blue pixel
@@ -275,9 +304,12 @@ enum SelfTest {
                 let first = EditorState(defaults: suite)
                 check(first.size(for: .pencil) == 1 && first.size(for: .eraser) == 10, "fresh state uses the default sizes")
                 first.setSize(12, for: .pencil); first.setSize(40, for: .eraser); first.setSize(5, for: .rectangle)
+                first.pencilProtectsBoundary = true; first.pencilProtectsBackground = true
                 let second = EditorState(defaults: suite)
                 check(second.size(for: .pencil) == 12 && second.size(for: .eraser) == 40 && second.size(for: .rectangle) == 5
                       && second.size(for: .line) == 1, "tool sizes are restored from defaults")
+                check(second.pencilProtectsBoundary && second.pencilProtectsBackground && !state.pencilProtectsBoundary,
+                      "pencil protection toggles are restored from defaults")
                 suite.removePersistentDomain(forName: suiteName)
                 state.tool = .pencil; state.currentSize = 1
                 state.setSize(1, for: .line); state.setSize(1, for: .rectangle); state.setSize(10, for: .eraser)

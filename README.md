@@ -29,6 +29,7 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 
 * The cursor shows the active tool: a crosshair marks the exact pixel and the tool's icon sits above and to the right of it. With the Select tool the cursor becomes a hand over a selection, where dragging moves it instead of selecting.
 * Tools can also be picked by number: `1` Pencil, `2` Double Fill, `3` Eraser, `4` Picker, `5` Fill, `6` Line, `7` Rect, `8` Select (sidebar order).
+* Pencil has two toggles in the sidebar, "Don't draw over boundary color" and "Don't draw over background color". With a toggle on, pixels of that color are left untouched when the pencil passes over them. Both settings are remembered between launches.
 * Fill only replaces the connected area of one color. Double Fill paints over every color it can reach and stops only at pixels of the boundary color (or the canvas edge); clicking a boundary pixel does nothing.
 * `F` toggles full screen (press it again to leave).
 * `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.

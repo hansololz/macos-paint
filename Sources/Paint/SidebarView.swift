@@ -83,6 +83,21 @@ struct SidebarView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+
+                if state.tool == .pencil {
+                    section("Pencil") {
+                        Toggle("Don't draw over boundary color", isOn: $state.pencilProtectsBoundary)
+                            .help("Pixels of the boundary color are left untouched by the pencil.")
+                        Toggle("Don't draw over background color", isOn: $state.pencilProtectsBackground)
+                            .help("Pixels of the background color are left untouched by the pencil.")
+                        Text("Protected pixels keep their color when the pencil passes over them.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                }
             }
             .padding(14)
         }

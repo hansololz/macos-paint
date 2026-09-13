@@ -179,6 +179,16 @@ struct PixelImage {
         fillRect(PixelImage.stampRect(at: p, size: size), color)
     }
 
+    /// Like `stamp`, but leaves pixels whose color is in `protected` untouched.
+    mutating func stamp(at p: PixelPoint, size: Int, color: RGBA, protecting protected: [RGBA]) {
+        guard !protected.isEmpty else { stamp(at: p, size: size, color: color); return }
+        let r = PixelImage.stampRect(at: p, size: size).intersection(bounds)
+        guard !r.isEmpty else { return }
+        for y in r.y..<r.maxY {
+            for x in r.x..<r.maxX where !protected.contains(self[x, y]) { self[x, y] = color }
+        }
+    }
+
     mutating func stampReplacing(at p: PixelPoint, size: Int, from: RGBA, to: RGBA) {
         replace(in: PixelImage.stampRect(at: p, size: size), from: from, to: to)
     }

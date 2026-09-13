@@ -48,7 +48,7 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var hint: String {
         switch self {
-        case .pencil: return "Hard-edged square pencil, 1 px by default. Left button paints the primary color, right button the secondary."
+        case .pencil: return "Hard-edged square pencil, 1 px by default. Left button paints the primary color, right button the secondary. The toggles below keep it from painting over the boundary or background color."
         case .eraser: return "Left button paints over with the secondary color. Right button replaces only pixels of the primary color with the secondary color."
         case .fill: return "Fills the connected area of identical color. Left button uses the primary color, right button the secondary."
         case .eyedropper: return "Picks the color under the cursor, then returns to the previous tool. Left button sets the primary color, right button the secondary."
@@ -127,6 +127,14 @@ final class EditorState: ObservableObject {
     @Published private(set) var toolSizes: [Tool: Int] {
         didSet { defaults?.toolSizes = toolSizes }
     }
+    /// When set, the pencil leaves pixels of the boundary color untouched.
+    @Published var pencilProtectsBoundary: Bool {
+        didSet { defaults?.pencilProtectsBoundary = pencilProtectsBoundary }
+    }
+    /// When set, the pencil leaves pixels of the background color untouched.
+    @Published var pencilProtectsBackground: Bool {
+        didSet { defaults?.pencilProtectsBackground = pencilProtectsBackground }
+    }
     @Published var zoom: CGFloat = 1
     @Published var showGrid: Bool = true
 
@@ -146,6 +154,16 @@ final class EditorState: ObservableObject {
             sizes[tool] = max(1, min(tool.maxSize, saved[tool] ?? tool.defaultSize))
         }
         toolSizes = sizes
+        pencilProtectsBoundary = defaults?.pencilProtectsBoundary ?? false
+        pencilProtectsBackground = defaults?.pencilProtectsBackground ?? false
+    }
+
+    /// Colors the pencil must not paint over, per the two pencil toggles.
+    var pencilProtectedColors: [RGBA] {
+        var colors: [RGBA] = []
+        if pencilProtectsBoundary { colors.append(boundary) }
+        if pencilProtectsBackground, !colors.contains(background) { colors.append(background) }
+        return colors
     }
 
     var maxSize: Int { tool.maxSize }

@@ -25,6 +25,18 @@ extension UserDefaults {
         }
     }
 
+    static let pencilProtectsBoundaryKey = "pencilProtectsBoundary"
+    var pencilProtectsBoundary: Bool {
+        get { bool(forKey: UserDefaults.pencilProtectsBoundaryKey) }
+        set { set(newValue, forKey: UserDefaults.pencilProtectsBoundaryKey) }
+    }
+
+    static let pencilProtectsBackgroundKey = "pencilProtectsBackground"
+    var pencilProtectsBackground: Bool {
+        get { bool(forKey: UserDefaults.pencilProtectsBackgroundKey) }
+        set { set(newValue, forKey: UserDefaults.pencilProtectsBackgroundKey) }
+    }
+
     /// File URL of the image the user most recently worked on, or nil when the
     /// front document was untitled/unsaved (in which case nothing is restored at launch).
     static let lastOpenedImageKey = "lastOpenedImage"
