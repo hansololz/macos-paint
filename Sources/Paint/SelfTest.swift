@@ -323,7 +323,14 @@ enum SelfTest {
                 check(first.size(for: .pencil) == 1 && first.size(for: .eraser) == 10, "fresh state uses the default sizes")
                 first.setSize(12, for: .pencil); first.setSize(40, for: .eraser); first.setSize(5, for: .rectangle)
                 first.pencilProtectsBoundary = true; first.pencilProtectsBackground = true
+                check(first.primary == .black && first.secondary == .white && first.boundary == .black && first.background == .white,
+                      "fresh state uses the default colors")
+                first.primary = RGBA(hex: 0x123456); first.secondary = RGBA(r: 1, g: 2, b: 3, a: 4)
+                first.boundary = RGBA(hex: 0xABCDEF); first.background = RGBA(hex: 0x00FF00)
                 let second = EditorState(defaults: suite)
+                check(second.primary == RGBA(hex: 0x123456) && second.secondary == RGBA(r: 1, g: 2, b: 3, a: 4)
+                      && second.boundary == RGBA(hex: 0xABCDEF) && second.background == RGBA(hex: 0x00FF00),
+                      "colors are restored from defaults")
                 check(second.size(for: .pencil) == 12 && second.size(for: .eraser) == 40 && second.size(for: .rectangle) == 5
                       && second.size(for: .line) == 1, "tool sizes are restored from defaults")
                 check(second.pencilProtectsBoundary && second.pencilProtectsBackground && !state.pencilProtectsBoundary,

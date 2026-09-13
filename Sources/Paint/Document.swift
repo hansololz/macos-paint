@@ -18,14 +18,22 @@ final class Document: NSDocument {
             guard fileURL != oldValue else { return }
             // Save As / rename on the front document: remember the new location.
             if windowControllers.contains(where: { $0.window?.isMainWindow == true }) {
-                UserDefaults.standard.lastOpenedImageURL = fileURL
+                rememberAsLastOpened()
             }
         }
     }
 
+    /// The self-test and snapshot runs open scratch documents; they must not overwrite
+    /// the user's remembered image.
+    private static let remembersLastOpened: Bool = {
+        let env = ProcessInfo.processInfo.environment
+        return env["PAINT_SELFTEST"] == nil && env["PAINT_SNAPSHOT"] == nil
+    }()
+
     /// Records this document as the one to reopen at next launch. Untitled documents
     /// clear the memory so a blank, unsaved canvas is never restored.
     func rememberAsLastOpened() {
+        guard Document.remembersLastOpened else { return }
         UserDefaults.standard.lastOpenedImageURL = fileURL
     }
 

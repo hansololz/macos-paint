@@ -34,6 +34,7 @@ You can also open `Package.swift` in Xcode. To regenerate the app icon:
 * Fill only replaces the connected area of one color. Double Fill paints over every color it can reach and stops only at pixels of the boundary color (or the canvas edge); clicking a boundary pixel does nothing.
 * `F` toggles full screen (press it again to leave).
 * `W` / `A` / `S` / `D` scroll the canvas up / left / down / right; hold two keys to scroll diagonally, and hold Shift to scroll further per press.
+* The primary, secondary, boundary and background colors are remembered between launches; the Reset button under the color wells puts them back to black/white.
 * `Tab` swaps the primary and secondary colors. `Q` / `E`, `[` / `]` or `←` / `→` change the size of the current tool (pencil, line and rectangle 1–64 px, eraser and double eraser 1–500 px); hold Shift for steps of 10. Each tool keeps its own size, and the sizes are remembered between launches.
 * Palette (48 colors: grays plus 11 hues, in dark, vivid, muted and soft shades): click a swatch for the primary color, right-click for the secondary, double-click for the boundary color (the primary is left as it was before the double-click), Option-click for the background color. "Color Picker…" or clicking a color well opens the system color panel.
 * The boundary and background colors are shown in their own wells below the primary/secondary wells. In the palette the boundary color is marked by a small dot in the swatch's bottom-right corner and the background color by a small ring in the top-left corner.
@@ -60,9 +61,9 @@ Opens and saves PNG and BMP (File ▸ Save As… offers the format). Drop a PNG 
 window to open it in that window (you are asked to save first if the canvas has unsaved
 drawing on it), or onto the Dock icon to open it in a new window. PNG keeps transparency;
 BMP is written as 24-bit with transparent pixels laid over white. Image ▸ Resize Canvas…,
-Flip, Rotate and Clear Canvas are pixel-exact. At launch, Paint reopens the image you last
-worked on; if that was a blank or never-saved canvas (or the file is gone), it starts with a
-new document instead.
+Flip, Rotate and Clear Canvas are pixel-exact. At launch, and whenever you click the Dock
+icon with no window open, Paint reopens the image you last worked on; if that was a blank or
+never-saved canvas (or the file is gone), it starts with a new document instead.
 
 ## Debug helpers
 

@@ -37,6 +37,27 @@ extension UserDefaults {
         set { set(newValue, forKey: UserDefaults.pencilProtectsBackgroundKey) }
     }
 
+    /// Primary, secondary, boundary and background colors, keyed by slot name and stored
+    /// as packed 0xRRGGBBAA values. Missing or malformed entries fall back to the defaults.
+    static let colorsKey = "colors"
+    var colors: [ColorTarget: RGBA] {
+        get {
+            var result: [ColorTarget: RGBA] = [:]
+            for (key, value) in dictionary(forKey: UserDefaults.colorsKey) ?? [:] {
+                if let target = ColorTarget(rawValue: key), let packed = value as? Int,
+                   packed >= 0, packed <= 0xFFFF_FFFF {
+                    result[target] = RGBA(packed: UInt32(packed))
+                }
+            }
+            return result
+        }
+        set {
+            var dict: [String: Int] = [:]
+            for (target, color) in newValue { dict[target.rawValue] = Int(color.packed) }
+            set(dict, forKey: UserDefaults.colorsKey)
+        }
+    }
+
     /// File URL of the image the user most recently worked on, or nil when the
     /// front document was untitled/unsaved (in which case nothing is restored at launch).
     static let lastOpenedImageKey = "lastOpenedImage"
@@ -81,13 +102,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private var hasHandledLaunchDocuments = false
-
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        // On the first launch pass, reopen the last image the user worked on instead of a
-        // blank canvas. Later calls (e.g. clicking the Dock icon with no windows) get a new one.
-        guard !hasHandledLaunchDocuments else { return true }
-        hasHandledLaunchDocuments = true
+        // Whenever the app comes to the front with no document open (at launch, or on a Dock
+        // click after the last window was closed), reopen the last image the user worked on
+        // instead of a blank canvas.
+        guard NSDocumentController.shared.documents.isEmpty else { return true }
         return !reopenLastImage()
     }
 

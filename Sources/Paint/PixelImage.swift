@@ -16,6 +16,15 @@ struct RGBA: Equatable, Hashable {
         self.init(r: UInt8((hex >> 16) & 0xFF), g: UInt8((hex >> 8) & 0xFF), b: UInt8(hex & 0xFF))
     }
 
+    /// 0xRRGGBBAA form, used to store colors in user defaults.
+    init(packed: UInt32) {
+        self.init(r: UInt8((packed >> 24) & 0xFF), g: UInt8((packed >> 16) & 0xFF),
+                  b: UInt8((packed >> 8) & 0xFF), a: UInt8(packed & 0xFF))
+    }
+    var packed: UInt32 {
+        UInt32(r) << 24 | UInt32(g) << 16 | UInt32(b) << 8 | UInt32(a)
+    }
+
     init(nsColor: NSColor) {
         let c = nsColor.usingColorSpace(.sRGB) ?? NSColor.black.usingColorSpace(.sRGB)!
         func byte(_ v: CGFloat) -> UInt8 { UInt8(clamping: Int((max(0, min(1, v)) * 255).rounded())) }

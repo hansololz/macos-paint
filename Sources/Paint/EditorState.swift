@@ -94,7 +94,7 @@ enum Tool: String, CaseIterable, Identifiable {
     }
 }
 
-enum ColorTarget { case primary, secondary, boundary, background }
+enum ColorTarget: String, CaseIterable { case primary, secondary, boundary, background }
 
 /// Per-document editing state shared between the canvas, sidebar and status bar.
 final class EditorState: ObservableObject {
@@ -123,12 +123,13 @@ final class EditorState: ObservableObject {
     }
     /// The tool that was active when the eyedropper was chosen; restored after a pick.
     private(set) var toolBeforeEyedropper: Tool = .pencil
-    @Published var primary: RGBA = .black
-    @Published var secondary: RGBA = .white
+    /// The four color slots are persisted to `defaults` when set.
+    @Published var primary: RGBA { didSet { saveColors() } }
+    @Published var secondary: RGBA { didSet { saveColors() } }
     /// Boundary color, chosen by double-clicking a palette swatch.
-    @Published var boundary: RGBA = .black
+    @Published var boundary: RGBA { didSet { saveColors() } }
     /// Background color, chosen by Option-clicking a palette swatch.
-    @Published var background: RGBA = .white
+    @Published var background: RGBA { didSet { saveColors() } }
     /// Every size-using tool keeps its own size. Persisted to `defaults` when set.
     @Published private(set) var toolSizes: [Tool: Int] {
         didSet { defaults?.toolSizes = toolSizes }
@@ -162,6 +163,15 @@ final class EditorState: ObservableObject {
         toolSizes = sizes
         pencilProtectsBoundary = defaults?.pencilProtectsBoundary ?? false
         pencilProtectsBackground = defaults?.pencilProtectsBackground ?? false
+        let colors = defaults?.colors ?? [:]
+        primary = colors[.primary] ?? .black
+        secondary = colors[.secondary] ?? .white
+        boundary = colors[.boundary] ?? .black
+        background = colors[.background] ?? .white
+    }
+
+    private func saveColors() {
+        defaults?.colors = [.primary: primary, .secondary: secondary, .boundary: boundary, .background: background]
     }
 
     /// Colors the pencil must not paint over, per the two pencil toggles.
