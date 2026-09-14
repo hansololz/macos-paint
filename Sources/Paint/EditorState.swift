@@ -7,6 +7,15 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Tools kept out of the sidebar and off the keyboard for now. They still work when
+    /// chosen programmatically (paste and Select All switch to `.select`).
+    static let hidden: Set<Tool> = [.line, .rectangle, .select]
+
+    /// The tools the user can pick, in sidebar order.
+    static let visible: [Tool] = allCases.filter { !hidden.contains($0) }
+
+    var isHidden: Bool { Tool.hidden.contains(self) }
+
     var name: String {
         switch self {
         case .pencil: return "Pencil"
@@ -89,11 +98,17 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 1-based position in the tool list; typing the digit selects the tool.
-    var number: Int { (Tool.allCases.firstIndex(of: self) ?? 0) + 1 }
+    /// 1-based position in the visible tool list; typing the digit selects the tool.
+    /// Hidden tools keep their position in the full list.
+    var number: Int { ((Tool.visible.firstIndex(of: self) ?? Tool.allCases.firstIndex(of: self)) ?? 0) + 1 }
+
+    /// The visible tool the digit key selects, if any.
+    static func from(number n: Int) -> Tool? {
+        visible.indices.contains(n - 1) ? visible[n - 1] : nil
+    }
 
     static func from(shortcut key: String) -> Tool? {
-        allCases.first { $0.shortcut.lowercased() == key.lowercased() }
+        visible.first { $0.shortcut.lowercased() == key.lowercased() }
     }
 }
 

@@ -746,7 +746,7 @@ final class CanvasView: NSView {
         if mods.isSubset(of: [.shift]), let chars = event.charactersIgnoringModifiers, chars.count == 1 {
             let scrollStep: CGFloat = mods.contains(.shift) ? 400 : 100
             if let t = Tool.from(shortcut: chars) { state.tool = t; return }
-            if let n = Int(chars), n >= 1, n <= Tool.allCases.count { state.tool = Tool.allCases[n - 1]; return }
+            if let n = Int(chars), let t = Tool.from(number: n) { state.tool = t; return }
             switch chars {
             case "f": window?.toggleFullScreen(nil); return
             // W / A / S / D scroll the view up / left / down / right; two held keys scroll diagonally

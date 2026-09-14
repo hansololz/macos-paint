@@ -59,7 +59,7 @@ struct SidebarView: View {
 
                 section("Tools") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                        ForEach(Tool.allCases) { tool in
+                        ForEach(Tool.visible) { tool in
                             ToolButton(tool: tool, selected: state.tool == tool) { state.tool = tool }
                         }
                     }
